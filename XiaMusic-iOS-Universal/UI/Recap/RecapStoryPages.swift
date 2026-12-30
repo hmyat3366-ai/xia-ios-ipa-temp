@@ -19,16 +19,24 @@ struct RecapStoryBackdrop: View {
         GeometryReader { geo in
             let reach = hypot(geo.size.width, geo.size.height)
             ZStack {
-                MeshGradient(
-                    width: 3, height: 3,
-                    points: [
-                        .init(0, 0), .init(0.5, 0), .init(1, 0),
-                        .init(0, 0.5), .init(0.6, 0.45), .init(1, 0.5),
-                        .init(0, 1), .init(0.5, 1), .init(1, 1),
-                    ],
-                    colors: (0..<9).map { colors.isEmpty ? .black : colors[[0, 1, 2, 3, 1, 4, 2, 0, 3][$0] % colors.count] },
-                    background: colors.first ?? .black
-                )
+                if #available(iOS 18.0, *) {
+                    MeshGradient(
+                        width: 3, height: 3,
+                        points: [
+                            .init(0, 0), .init(0.5, 0), .init(1, 0),
+                            .init(0, 0.5), .init(0.6, 0.45), .init(1, 0.5),
+                            .init(0, 1), .init(0.5, 1), .init(1, 1),
+                        ],
+                        colors: (0..<9).map { colors.isEmpty ? .black : colors[[0, 1, 2, 3, 1, 4, 2, 0, 3][$0] % colors.count] },
+                        background: colors.first ?? .black
+                    )
+                } else {
+                    LinearGradient(
+                        colors: colors.isEmpty ? [.black] : Array(colors.prefix(3)),
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
                 RecapSunburst()
                     .fill(RadialGradient(colors: [.white.opacity(0.20), .white.opacity(0)],
                                          center: .center, startRadius: 0, endRadius: reach / 2))
@@ -74,8 +82,7 @@ private struct RecapSplit<Hero: View, Detail: View>: View {
     @ViewBuilder var detail: Detail
 
     var body: some View {
-        let layout = wide ? AnyLayout(HStackLayout(spacing: 36)) : AnyLayout(VStackLayout(spacing: 26))
-        layout {
+        CompatAxisSwitch(horizontal: wide, hSpacing: 36, vSpacing: 26) {
             hero.frame(maxWidth: wide ? .infinity : nil)
             detail.frame(maxWidth: .infinity)
         }
@@ -126,7 +133,7 @@ private struct RecapHeading: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .black).width(.expanded))
+            .font(.system(size: size, weight: .black).compatWidthExpanded())
             .foregroundStyle(.white)
             .multilineTextAlignment(alignment)
             .lineLimit(3)
@@ -219,11 +226,11 @@ struct CountPage: View {
             wall
             VStack(spacing: 0) {
                 Text(shown, format: .number)
-                    .font(.system(size: 150, weight: .black).width(.expanded))
+                    .font(.system(size: 150, weight: .black).compatWidthExpanded())
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.4)
-                    .contentTransition(.numericText(value: Double(shown)))
+                    .compatNumericTextTransition(value: Double(shown))
                 RecapHeading(text: Counted.songs(count).filter { !$0.isNumber }.trimmingCharacters(in: .whitespacesAndNewlines), size: 30)
             }
             .foregroundStyle(.white)
@@ -462,7 +469,7 @@ struct TopFivePage: View {
                             RecapCover(url: first.thumbnailUrl, side: 108, radius: 16)
                                 .overlay { bars(first) }
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("1").font(.system(size: 44, weight: .black).width(.expanded))
+                                Text("1").font(.system(size: 44, weight: .black).compatWidthExpanded())
                                 Text(first.title).font(.system(size: 19, weight: .bold)).lineLimit(2).minimumScaleFactor(0.8)
                                 Text(first.artist).font(.system(size: 15)).opacity(0.8).lineLimit(1)
                             }
@@ -483,7 +490,7 @@ struct TopFivePage: View {
                     Button { onPlay(index) } label: {
                         HStack(spacing: 12) {
                             Text("\(index + 1)")
-                                .font(.system(size: 24, weight: .black).width(.expanded))
+                                .font(.system(size: 24, weight: .black).compatWidthExpanded())
                                 .opacity(0.75)
                                 .frame(width: 32)
                             RecapCover(url: song.thumbnailUrl, side: 48).overlay { bars(song) }
@@ -584,7 +591,7 @@ struct ArtistsPage: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(0..<8, id: \.self) { row in
                 Text(names.isEmpty ? "" : (0..<10).map { names[(row * 7 + $0) % names.count] }.joined(separator: "   "))
-                    .font(.system(size: 62, weight: .black).width(.expanded))
+                    .font(.system(size: 62, weight: .black).compatWidthExpanded())
                     .lineLimit(1)
                     .fixedSize()
                     .offset(x: drifting == row.isMultiple(of: 2) ? -260 : -40)
@@ -653,8 +660,7 @@ struct SeasonsPage: View {
     var body: some View {
         VStack(spacing: 24) {
             RecapHeading(text: String(localized: "Your seasons")).arrives(0)
-            let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
-            layout {
+            CompatAxisSwitch(horizontal: wide, hSpacing: 16, vSpacing: 14) {
                 ForEach(Array(seasons.prefix(4).enumerated()), id: \.offset) { index, season in
                     Button { onOpen(season) } label: { card(season) }
                         .buttonStyle(.plain)
@@ -672,8 +678,7 @@ struct SeasonsPage: View {
 
     private func card(_ season: RecapEntry) -> some View {
         let few = seasons.count <= 2
-        let layout = wide ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 14))
-        return layout {
+        return CompatAxisSwitch(horizontal: !wide, hAlignment: .center, vAlignment: .leading, hSpacing: 14, vSpacing: 10) {
             RecapCover(url: season.coverUrl, side: wide ? 150 : few ? 120 : 84, radius: 16)
             VStack(alignment: .leading, spacing: 4) {
                 Text(season.title).font(.system(size: 17, weight: .bold)).lineLimit(2)

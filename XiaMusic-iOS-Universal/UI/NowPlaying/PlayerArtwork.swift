@@ -105,7 +105,7 @@ struct TheaterCover: View {
     var body: some View {
         ZStack {
             FullArtworkBlurBackdrop(entry: entry)
-                .animation(.easeInOut(duration: 0.4)) { $0.opacity(shown ? 1 : 0) }
+                .compatAnimatedOpacity(shown ? 1 : 0)
             ZStack {
                 DissolvingArtwork(entry: entry, side: side)
                 CanvasPlayer(

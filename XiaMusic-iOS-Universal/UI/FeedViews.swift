@@ -660,7 +660,7 @@ struct ShelfScroller<Content: View>: View {
 
     var body: some View {
         if #available(iOS 18.0, macOS 15.0, *) {
-            ModernShelfScroller(inset: inset, content: content)
+            ModernShelfScroller(inset: inset) { content }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 content
@@ -1054,6 +1054,7 @@ struct ShelfVideoCard: View {
 /// every row switch — reopens where the reader left it. Without one the
 /// scroll is the view's own business, as on iOS where the TabView keeps every
 /// tab alive.
+#if os(macOS)
 struct ExternalScrollPosition: ViewModifier {
     let position: Binding<ScrollPosition>?
 
@@ -1065,6 +1066,7 @@ struct ExternalScrollPosition: ViewModifier {
         }
     }
 }
+#endif
 
 /// Navigation destination for detail drill-down from any shelf.
 enum BrowseDestination: Hashable, Identifiable {

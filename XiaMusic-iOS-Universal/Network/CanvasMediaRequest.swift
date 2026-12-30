@@ -15,6 +15,11 @@ enum CanvasMediaRequest {
     }
 
     static func asset(_ url: URL) -> AVURLAsset {
-        AVURLAsset(url: url, options: url.isFileURL ? nil : [AVURLAssetHTTPUserAgentKey: userAgent])
+        guard !url.isFileURL else { return AVURLAsset(url: url, options: nil) }
+        if #available(iOS 16.0, *) {
+            return AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: userAgent])
+        } else {
+            return AVURLAsset(url: url, options: ["AVURLAssetHTTPHeaderFieldsKey": ["User-Agent": userAgent]])
+        }
     }
 }

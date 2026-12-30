@@ -101,7 +101,7 @@ final class UbiquitousLyricsChoiceStore: LyricsChoiceStore, @unchecked Sendable 
     private var observer: NSObjectProtocol?
     /// The iCloud snapshot the local store already holds, so asking for a song's
     /// choice doesn't merge and rewrite both lists again.
-    private let merged = OSAllocatedUnfairLock<Data?>(initialState: nil)
+    private let merged = CompatLock<Data?>(initialState: nil)
 
     init(
         defaults: UserDefaults = .standard,

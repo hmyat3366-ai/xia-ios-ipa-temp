@@ -104,8 +104,9 @@ actor OfflineArtworkStore {
     /// The size a request asks for, from its `w…-h…` segment, capped at what
     /// [normalized] keeps. Zero when the URL names no size.
     nonisolated static func requestedPixels(_ url: String) -> Int {
-        guard let match = url.firstMatch(of: #/w(\d+)-h(\d+)/#),
-              let width = Int(match.1), let height = Int(match.2) else { return 0 }
+        guard let groups = CompatRegex.firstGroups(in: url, pattern: #"w(\d+)-h(\d+)"#),
+              groups.count >= 3,
+              let width = Int(groups[1]), let height = Int(groups[2]) else { return 0 }
         return min(1200, max(width, height))
     }
 

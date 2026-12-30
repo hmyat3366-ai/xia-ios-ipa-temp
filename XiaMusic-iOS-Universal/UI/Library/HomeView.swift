@@ -21,7 +21,9 @@ struct HomeView: View {
     /// the Mac sidebar recreates this view on every row switch, and the feed
     /// is a singleton while the reader's place in it was not (upstream hoists
     /// `homeListState` outside its tab switch for the same reason).
+    #if os(macOS)
     var scrollPosition: Binding<ScrollPosition>? = nil
+    #endif
 
     @StateObject private var chipState = HomeChipState()
     @State private var homeEditorPresented = false
@@ -34,9 +36,10 @@ struct HomeView: View {
                     #if os(iOS)
                     // Upstream FrostedTopBar's root-page leading BitChord logo.
                     TopBarLeadingItems()
-                    if let recap = feed.recap, let entry = RecapStore.fresh(in: recap) {
-                        RecapBadgeToolbarItem(entry: entry, page: recap)
-                    }
+                    RecapBadgeToolbarItem(
+                        entry: feed.recap.flatMap { RecapStore.fresh(in: $0) },
+                        page: feed.recap
+                    )
                     ToolbarItem(placement: .topBarTrailing) {
                         CustomizeHomeButton(isPresented: $homeEditorPresented)
                     }
@@ -44,9 +47,10 @@ struct HomeView: View {
                     #elseif os(macOS)
                     // The window's own controls are appended after the page's
                     // items, so this sits ahead of them in the titlebar.
-                    if let recap = feed.recap, let entry = RecapStore.fresh(in: recap) {
-                        RecapBadgeToolbarItem(entry: entry, page: recap)
-                    }
+                    RecapBadgeToolbarItem(
+                        entry: feed.recap.flatMap { RecapStore.fresh(in: $0) },
+                        page: feed.recap
+                    )
                     ToolbarItem(id: "bitchord.home.customize", placement: .primaryAction) {
                         CustomizeHomeButton(isPresented: $homeEditorPresented)
                     }
@@ -67,7 +71,7 @@ struct HomeView: View {
                         await loadFeed(force: true)
                     }
                 }
-                .onChange(of: auth.sessionEpoch) {
+                .compatOnChange(of: auth.sessionEpoch) { _, _ in
                     chipState.clear()
                     HomeLocalRowsStore.shared.clear()
                 }
@@ -100,7 +104,7 @@ struct HomeView: View {
                     // from this morning".
                     if let message { toast.show(message) }
                 }
-                .onChange(of: appModel.appLanguage) {
+                .compatOnChange(of: appModel.appLanguage) { _, _ in
                     chipState.clear()
                     Task { await loadFeed(force: true) }
                 }
@@ -252,7 +256,9 @@ struct HomeView: View {
                     .padding(.vertical, 20)
                 }
             }
+            #if os(macOS)
             .modifier(ExternalScrollPosition(position: scrollPosition))
+            #endif
         }
     }
 }
@@ -338,7 +344,7 @@ private struct HomeFeedSkeleton: View {
             }
             .padding(.horizontal, 24)
         }
-        .scrollDisabled(true)
+        .compatScrollDisabled(true)
         .padding(.bottom, 14)
         .accessibilityHidden(true)
     }
@@ -406,7 +412,7 @@ private struct HomeFeedSkeleton: View {
                 }
                 .padding(.vertical, 2)
             }
-            .scrollDisabled(true)
+            .compatScrollDisabled(true)
             .compatScrollContentMargins(.horizontal, 24)
             .padding(.horizontal, -24)
         }
@@ -498,7 +504,7 @@ private struct HomeFeedSkeleton: View {
                 }
                 .padding(.vertical, 2)
             }
-            .scrollDisabled(true)
+            .compatScrollDisabled(true)
             .compatScrollContentMargins(.horizontal, 24)
             .padding(.horizontal, -24)
         }

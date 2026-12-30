@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 #if os(iOS)
 import UIKit
 #endif
@@ -42,7 +41,7 @@ enum AutoBackupEngine {
     /// active → background → active in quick succession; without this each
     /// transition would start its own run. Uses `ManagedCriticalState` from
     /// the Synchronization framework (async-safe) rather than `NSLock`.
-    private static let running = Mutex(false)
+    private static let running = CompatLock(false)
 
     // MARK: - Public API
 

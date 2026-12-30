@@ -277,7 +277,7 @@ struct OnboardingView: View {
             .accessibilityHidden(true)
 
             TextField("Your name (optional)", text: $name,
-                      prompt: Text("Your name (optional)").foregroundStyle(.white.opacity(0.55)))
+                      prompt: Text("Your name (optional)").foregroundColor(.white.opacity(0.55)))
                 .textFieldStyle(.plain)
                 .font(.title2.weight(.bold))
                 .focused($nameFocused)

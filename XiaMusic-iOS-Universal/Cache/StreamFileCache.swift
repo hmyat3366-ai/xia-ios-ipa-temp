@@ -1157,8 +1157,13 @@ enum CanvasPreviewImage {
         let asset = AVURLAsset(url: localVideo)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
-        guard let (image, _) = try? await generator.image(at: .zero) else { return nil }
-        return centerCropped(image, aspectRatio: aspectRatio)
+        if #available(iOS 16.0, *) {
+            guard let (image, _) = try? await generator.image(at: .zero) else { return nil }
+            return centerCropped(image, aspectRatio: aspectRatio)
+        } else {
+            guard let image = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+            return centerCropped(image, aspectRatio: aspectRatio)
+        }
     }
 }
 

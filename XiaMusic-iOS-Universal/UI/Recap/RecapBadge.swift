@@ -50,8 +50,8 @@ struct RecapBadgeButton: View {
 
 /// The badge as a toolbar item, without the glass the system would put round it.
 struct RecapBadgeToolbarItem: ToolbarContent {
-    let entry: RecapEntry
-    let page: RecapPage
+    let entry: RecapEntry?
+    let page: RecapPage?
 
     #if os(iOS)
     private let placement = ToolbarItemPlacement.topBarTrailing
@@ -62,12 +62,10 @@ struct RecapBadgeToolbarItem: ToolbarContent {
     #endif
 
     var body: some ToolbarContent {
-        if #available(iOS 26.0, macOS 26.0, *) {
-            ToolbarItem(placement: placement) { RecapBadgeButton(entry: entry, page: page, height: height) }
-                .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.fixed, placement: placement)
-        } else {
-            ToolbarItem(placement: placement) { RecapBadgeButton(entry: entry, page: page, height: height) }
+        ToolbarItem(placement: placement) {
+            if let entry, let page {
+                RecapBadgeButton(entry: entry, page: page, height: height)
+            }
         }
     }
 }

@@ -81,7 +81,7 @@ struct CanvasPlayer: View {
             visible = false
             layers = []
         }
-        .onChange(of: desired) { reconcile() }
+        .compatOnChange(of: desired) { _, _ in reconcile() }
         .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
             lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         }

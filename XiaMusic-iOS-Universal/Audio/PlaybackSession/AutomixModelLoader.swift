@@ -50,7 +50,7 @@ actor AutomixModelLoader {
     nonisolated static var hasNeuralEngineBeatModel: Bool {
         acceleratorFlag.withLock { $0 }
     }
-    private static let acceleratorFlag = OSAllocatedUnfairLock(initialState: false)
+    private static let acceleratorFlag = CompatLock(initialState: false)
 
     func configure(beat: String, vocal: String, accelerator: AutomixAccelerator?) async -> Bool {
         let ready = configureAnalyzer(beatModelPath: beat, vocalModelPath: vocal)

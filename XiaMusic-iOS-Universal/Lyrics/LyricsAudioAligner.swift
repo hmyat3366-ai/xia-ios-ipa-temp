@@ -290,6 +290,7 @@ enum LyricsAudioAligner {
     /// switches language (an English hook over Spanish verses, a Yoruba
     /// bridge) needs a recognizer for each: one model hears another
     /// language's lines as its own words, and none of them match.
+    @available(iOS 16, *)
     static func lyricLanguages(for lines: [LyricLineDto]) -> [Locale.Language] {
         let texts = lines.filter { !$0.isGap }.map(\.text)
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

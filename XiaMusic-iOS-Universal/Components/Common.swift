@@ -701,7 +701,17 @@ private struct PlayingBarsLayers: PlayingBarsRepresentable {
     #endif
 
     private func update(_ view: PlayingBarsView, _ environment: EnvironmentValues) {
-        view.configure(color: color.resolve(in: environment).cgColor, animated: animated)
+        let resolved: CGColor
+        if #available(iOS 17.0, *) {
+            resolved = color.resolve(in: environment).cgColor
+        } else {
+            #if os(iOS)
+            resolved = UIColor(color).cgColor
+            #else
+            resolved = NSColor(color).cgColor
+            #endif
+        }
+        view.configure(color: resolved, animated: animated)
     }
 }
 

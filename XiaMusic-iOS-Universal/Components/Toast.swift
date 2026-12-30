@@ -214,7 +214,7 @@ private struct ToastBanner: View {
         // first and last lines cut into by the ends.
         .background(.regularMaterial, in: shape)
         .overlay {
-            shape.strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+            shape.strokeBorder(Color(uiColor: .separator).opacity(0.5), lineWidth: 0.5)
         }
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .frame(maxWidth: 420)

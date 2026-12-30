@@ -69,7 +69,7 @@ struct PushLink<Label: View, Destination: View>: View {
     }
 
     var body: some View {
-        if inBrowseStack {
+        if #available(iOS 16.0, *), inBrowseStack {
             let make = destination
             NavigationLink(value: PushRoute(id: id, make: { AnyView(make()) })) { label }
         } else {

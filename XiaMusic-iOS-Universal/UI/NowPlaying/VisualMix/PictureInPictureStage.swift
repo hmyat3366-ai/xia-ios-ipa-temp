@@ -231,7 +231,11 @@ final class PictureInPictureStage: NSObject {
         #else
         layer.removeFromSuperlayer()
         #endif
-        layer.sampleBufferRenderer.flush(removingDisplayedImage: true)
+        if #available(iOS 17.0, *) {
+            layer.sampleBufferRenderer.flush(removingDisplayedImage: true)
+        } else {
+            layer.flushAndRemoveImage()
+        }
         layer.controlTimebase = nil
     }
 
@@ -644,9 +648,14 @@ final class PictureInPictureStage: NSObject {
         if let attachments = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true) as? [NSMutableDictionary] {
             attachments.first?[kCMSampleAttachmentKey_DisplayImmediately] = true
         }
-        let renderer = layer.sampleBufferRenderer
-        if renderer.status == .failed || renderer.requiresFlushToResumeDecoding { renderer.flush() }
-        renderer.enqueue(sample)
+        if #available(iOS 17.0, *) {
+            let renderer = layer.sampleBufferRenderer
+            if renderer.status == .failed || renderer.requiresFlushToResumeDecoding { renderer.flush() }
+            renderer.enqueue(sample)
+        } else {
+            if layer.status == .failed || layer.requiresFlushToResumeDecoding { layer.flush() }
+            layer.enqueue(sample)
+        }
         framesDrawn += 1
         if framesDrawn % 900 == 0 { report("running") }
     }

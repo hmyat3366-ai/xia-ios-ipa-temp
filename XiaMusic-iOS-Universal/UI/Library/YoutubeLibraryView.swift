@@ -195,8 +195,8 @@ struct YoutubeLibraryView: View {
         if dataGeneration != generation { shelves = []; historySongs = []; dataGeneration = generation }
         loading = shelves.isEmpty && historySongs.isEmpty
         error = nil
-        async let shelvesResult = Result { try await InnertubeFeed.shared.library(force: force) }
-        async let historyResult = Result { try await InnertubeFeed.shared.history(force: force) }
+        async let shelvesResult = compatAsyncResult { try await InnertubeFeed.shared.library(force: force) }
+        async let historyResult = compatAsyncResult { try await InnertubeFeed.shared.history(force: force) }
         do {
             let (shelvesVal, historyVal) = try await (shelvesResult.get(), historyResult.get())
             guard generation == PageSession.generation(), !Task.isCancelled else { return }

@@ -307,7 +307,7 @@ struct AutomixModelsSheet: View {
                 Toggle(isOn: $wantsWordTiming.animation(.compatSmooth(duration: 0.3))) {
                     VStack(alignment: .leading, spacing: 2) {
                         (Text("Word Timing") + Text(verbatim: "  \(store.spec(.lyrics).sizeText)")
-                            .font(.footnote).foregroundStyle(.secondary))
+                            .font(.footnote).foregroundColor(.secondary))
                             .font(.headline)
                         Text("Lights each word as it is sung. Works the device harder.")
                             .font(.subheadline)

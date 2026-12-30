@@ -279,19 +279,18 @@ struct BackupSettingsView: View {
                 refresh()
             }
         }
-        .fileImporter(
+        .modifier(CompatBackupFileImporter(
             isPresented: $picking,
             allowedContentTypes: pickTarget == .folder ? [.folder] : [.json],
-            allowsMultipleSelection: false
-        ) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return pickEnded() }
-            switch pickTarget {
-            case .folder: useFolder(url)
-            case .file: previewFile(url)
-            }
-        } onCancellation: {
-            pickEnded()
-        }
+            onResult: { result in
+                guard case .success(let urls) = result, let url = urls.first else { return pickEnded() }
+                switch pickTarget {
+                case .folder: useFolder(url)
+                case .file: previewFile(url)
+                }
+            },
+            onCancel: { pickEnded() }
+        ))
         .sheet(isPresented: $previewPresented) {
             if let parsed = preview {
                 BackupPreviewSheet(parsed: parsed) { restorePreview() }

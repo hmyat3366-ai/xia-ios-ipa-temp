@@ -33,8 +33,9 @@ struct SigningProfile: Equatable {
               let expires = plist["ExpirationDate"] as? Date, expires > created else { return nil }
         // Which certificate signed this copy is not said, so the longest-lived
         // one counts: a reminder that comes too early is the worse mistake.
-        let certificates = (plist["DeveloperCertificates"] as? [Data] ?? []).compactMap { der in
-            SecCertificateCreateWithData(nil, der as CFData).flatMap { SecCertificateCopyNotValidAfterDate($0) as Date? }
+        let certificates: [Date] = (plist["DeveloperCertificates"] as? [Data] ?? []).compactMap { der in
+            guard #available(iOS 18.0, *) else { return nil }
+            return SecCertificateCreateWithData(nil, der as CFData).flatMap { SecCertificateCopyNotValidAfterDate($0) as Date? }
         }
         let certificateEnd = certificates.max().flatMap { $0 > created ? $0 : nil }
         self.init(created: created, expires: min(expires, certificateEnd ?? expires))

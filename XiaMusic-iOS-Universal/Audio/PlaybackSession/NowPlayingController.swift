@@ -281,7 +281,7 @@ final class NowPlayingController {
     private func prewarmLockScreenCanvas() {
         canvasPrewarmTask?.cancel()
         canvasPrewarmTask = nil
-#if os(iOS)
+#if os(iOS) && canImport(NowPlaying)
         guard #available(iOS 27, *) else { return }
         // Respect Animated Lock-Screen Artwork setting, cellular/Low Data Mode
         // policy, Low Power Mode, Battery Saver, and thermal pressure before

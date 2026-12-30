@@ -83,7 +83,7 @@ struct MeshBackdrop: View {
             }
         }
         .task(id: Source(seed: seed, artwork: artwork, url: artworkURL)) { await follow() }
-        .onChange(of: blend.progress) { applyBlendColors() }
+        .compatOnChange(of: blend.progress) { _, _ in applyBlendColors() }
         .artworkBlendWiring(controller: controller, model: blend)
     }
 

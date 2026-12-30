@@ -300,15 +300,34 @@ private struct CompactPhoneSearchDrawer: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if isCompact {
-            content
-                .searchable(
-                    text: $query,
-                    isPresented: $isPresented,
-                    placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Artists, Songs, Lyrics, and More"
-                )
-                .searchFocused(focused)
-                .onSubmit(of: .search, onSubmit)
+            if #available(iOS 18.0, *) {
+                content
+                    .searchable(
+                        text: $query,
+                        isPresented: $isPresented,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Artists, Songs, Lyrics, and More"
+                    )
+                    .searchFocused(focused)
+                    .onSubmit(of: .search, onSubmit)
+            } else if #available(iOS 17.0, *) {
+                content
+                    .searchable(
+                        text: $query,
+                        isPresented: $isPresented,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Artists, Songs, Lyrics, and More"
+                    )
+                    .onSubmit(of: .search, onSubmit)
+            } else {
+                content
+                    .searchable(
+                        text: $query,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Artists, Songs, Lyrics, and More"
+                    )
+                    .onSubmit(of: .search, onSubmit)
+            }
         } else {
             content
         }
@@ -1013,8 +1032,8 @@ struct SearchView: View {
         libraryLoading = librarySongs.isEmpty && libraryShelves.isEmpty
         librarySongsError = nil
         libraryShelvesError = nil
-        async let songsResult = Result { try await InnertubeFeed.shared.librarySongs() }
-        async let shelvesResult = Result { try await InnertubeFeed.shared.library() }
+        async let songsResult = compatAsyncResult { try await InnertubeFeed.shared.librarySongs() }
+        async let shelvesResult = compatAsyncResult { try await InnertubeFeed.shared.library() }
         let (songs, shelves) = await (songsResult, shelvesResult)
         guard !Task.isCancelled else { return }
         switch songs {
@@ -2142,13 +2161,13 @@ private struct SearchCategoryTile: View {
                         if let image = phase.image {
                             image.resizable().scaledToFill()
                         } else {
-                            Rectangle().fill(accent.gradient)
+                            CompatGradientFill(color: accent)
                         }
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                 } else {
-                    Rectangle().fill(accent.gradient)
+                    CompatGradientFill(color: accent)
                 }
 
                 accent.opacity(0.24)

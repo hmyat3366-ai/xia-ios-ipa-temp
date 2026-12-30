@@ -306,10 +306,12 @@ actor LyricListener {
     }
 
     private func predict(_ audio: [Float], columns: [[Int]], frames: Int) -> Data? {
-        autoreleasepool { logits(audio).flatMap { Self.pick(columns, from: $0, frames: frames) } }
+        guard #available(iOS 16.0, *) else { return nil }
+        return autoreleasepool { logits(audio).flatMap { Self.pick(columns, from: $0, frames: frames) } }
     }
 
     /// How likely every letter is in every frame.
+    @available(iOS 16.0, *)
     private func logits(_ audio: [Float]) -> MLMultiArray? {
         guard let model = load() else { return nil }
         defer { scheduleRelease() }
@@ -343,6 +345,7 @@ actor LyricListener {
     }
 
     /// The rows of a window that are its own, and the letters the lyric uses.
+    @available(iOS 16.0, *)
     private static func pick(_ columns: [[Int]], from logits: MLMultiArray, frames: Int) -> Data? {
         let first = context * framesPerSecond
         var out = [Float](repeating: 0, count: frames * columns.count)
@@ -428,9 +431,12 @@ actor LyricListener {
         #if arch(x86_64)
         let desiredUnits: MLComputeUnits = .cpuOnly
         #else
-        let desiredUnits: MLComputeUnits = AnalysisResourceGovernor.shared.budget.allowCoreMLAccelerator
-            ? .cpuAndNeuralEngine
-            : .cpuOnly
+        let desiredUnits: MLComputeUnits = {
+            if #available(iOS 16.0, *), AnalysisResourceGovernor.shared.budget.allowCoreMLAccelerator {
+                return .cpuAndNeuralEngine
+            }
+            return .cpuOnly
+        }()
         #endif
         if let model, loadedFrom == url, loadedComputeUnits == desiredUnits { return model }
         let configuration = MLModelConfiguration()

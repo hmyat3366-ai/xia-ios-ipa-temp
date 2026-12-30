@@ -171,7 +171,7 @@ enum SidebarArtwork {
 /// section (UIKit's identifiers for SwiftUI's tabs are its own). SwiftUI owns
 /// the tab bar controller's delegate; this stands in front of it and forwards
 /// the rest.
-final class SidebarSelectionGuard: NSObject, UITabBarControllerDelegate {
+final class SidebarSelectionGuard: NSObject, ObservableObject, UITabBarControllerDelegate {
     weak var controller: UITabBarController?
     static let sectionTitle = String(localized: "Playlists")
 
@@ -198,6 +198,7 @@ final class SidebarSelectionGuard: NSObject, UITabBarControllerDelegate {
         }
     }
 
+    @available(iOS 18.0, *)
     func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         if let group = tab.parent ?? (tab as? UITabGroup),
            group.title == String(localized: "Library") {
@@ -253,6 +254,7 @@ enum SidebarSymbols {
     private static var cache: [String: Pair] = [:]
 
     // UIKit can wrap an original image in a new UIImage while retaining its bitmap.
+    @available(iOS 18.0, *)
     static func images(for tab: UITab) -> Pair? {
         guard let bitmap = tab.image?.cgImage else { return nil }
         return cache.values.first { $0.idle.cgImage === bitmap || $0.active.cgImage === bitmap }

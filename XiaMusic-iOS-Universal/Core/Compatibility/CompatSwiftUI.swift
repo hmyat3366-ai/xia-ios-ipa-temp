@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -59,6 +60,11 @@ struct CompatLabeledContent<Label: View, Content: View>: View {
     init(@ViewBuilder content: @escaping () -> Content, @ViewBuilder label: @escaping () -> Label) {
         self.content = content
         self.label = label
+    }
+
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) where Label == Text {
+        self.label = { Text(title) }
+        self.content = content
     }
 
     init(_ titleKey: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) where Label == Text {
@@ -168,26 +174,36 @@ enum CompatImageRenderer {
 
 private struct CompatOnChangeModifier<Value: Equatable>: ViewModifier {
     let value: Value
+    let initial: Bool
     let action: (Value, Value) -> Void
     @State private var previous: Value
+    @State private var didFireInitial = false
 
-    init(value: Value, action: @escaping (Value, Value) -> Void) {
+    init(value: Value, initial: Bool = false, action: @escaping (Value, Value) -> Void) {
         self.value = value
+        self.initial = initial
         self.action = action
         _previous = State(initialValue: value)
     }
 
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            content.onChange(of: value) { oldValue, newValue in
+            content.onChange(of: value, initial: initial) { oldValue, newValue in
                 action(oldValue, newValue)
             }
         } else {
-            content.onChange(of: value) { newValue in
-                let oldValue = previous
-                previous = newValue
-                action(oldValue, newValue)
-            }
+            content
+                .onAppear {
+                    if initial, !didFireInitial {
+                        didFireInitial = true
+                        action(value, value)
+                    }
+                }
+                .onChange(of: value) { newValue in
+                    let oldValue = previous
+                    previous = newValue
+                    action(oldValue, newValue)
+                }
         }
     }
 }
@@ -197,7 +213,7 @@ private struct CompatItemDestinationModifier<Item: Identifiable & Hashable, Dest
     let destination: (Item) -> Dest
 
     func body(content: Content) -> some View {
-        if #available(iOS 16.0, *) {
+        if #available(iOS 17.0, *) {
             content.navigationDestination(item: $item, destination: destination)
         } else {
             content.background {
@@ -220,9 +236,10 @@ private struct CompatItemDestinationModifier<Item: Identifiable & Hashable, Dest
 extension View {
     func compatOnChange<Value: Equatable>(
         of value: Value,
+        initial: Bool = false,
         perform action: @escaping (Value, Value) -> Void
     ) -> some View {
-        modifier(CompatOnChangeModifier(value: value, action: action))
+        modifier(CompatOnChangeModifier(value: value, initial: initial, action: action))
     }
 
     @ViewBuilder
@@ -363,16 +380,22 @@ struct CompatShareLink<Label: View>: View {
     let subject: String?
     @ViewBuilder let label: () -> Label
 
-    init(item: URL, subject: Text? = nil, @ViewBuilder label: @escaping () -> Label) {
+    init(item: URL, subject: Text? = nil, message: Text? = nil, @ViewBuilder label: @escaping () -> Label) {
         self.items = [item]
         self.subject = nil
         self.label = label
     }
 
-    init(item: String, @ViewBuilder label: @escaping () -> Label) {
+    init(item: String, subject: Text? = nil, message: Text? = nil, @ViewBuilder label: @escaping () -> Label) {
         self.items = [item]
         self.subject = nil
         self.label = label
+    }
+
+    init(_ titleKey: LocalizedStringKey, item: URL) where Label == SwiftUI.Label<Text, Image> {
+        self.items = [item]
+        self.subject = nil
+        self.label = { SwiftUI.Label(titleKey, systemImage: "square.and.arrow.up") }
     }
 
     init(items: [Any], subject: String? = nil, @ViewBuilder label: @escaping () -> Label) {
@@ -618,6 +641,287 @@ extension View {
             self.scrollDisabled(disabled)
         } else {
             self
+        }
+    }
+
+    @ViewBuilder
+    func compatButtonMenuStyle() -> some View {
+        if #available(iOS 16.0, *) {
+            self.menuStyle(.button)
+        } else {
+            self.menuStyle(.borderlessButton)
+        }
+    }
+
+    @ViewBuilder
+    func compatMenuOrderFixed() -> some View {
+        if #available(iOS 16.0, *) {
+            self.menuOrder(.fixed)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatSelectionDisabled(_ disabled: Bool = true) -> some View {
+        if #available(iOS 17.0, *) {
+            self.selectionDisabled(disabled)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatToolbarTitleDisplayModeInline() -> some View {
+        if #available(iOS 17.0, *) {
+            self.toolbarTitleDisplayMode(.inline)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatStretchyPullVisualEffect() -> some View {
+        if #available(iOS 17.0, *) {
+            self.visualEffect { content, proxy in
+                let pull = max(0, proxy.frame(in: .scrollView).minY)
+                return content.scaleEffect(1 + pull / max(proxy.size.height, 1), anchor: .bottom)
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatTracking(_ tracking: CGFloat) -> some View {
+        if #available(iOS 16.0, *) {
+            self.tracking(tracking)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatOpacityTransition() -> some View {
+        if #available(iOS 16.0, *) {
+            self.contentTransition(.opacity)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatNumericTextTransition(value: Double) -> some View {
+        if #available(iOS 17.0, *) {
+            self.contentTransition(.numericText(value: value))
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatLineLimit(_ limit: Int, reservesSpace: Bool) -> some View {
+        if #available(iOS 16.0, *) {
+            self.lineLimit(limit, reservesSpace: reservesSpace)
+        } else {
+            self.lineLimit(limit)
+        }
+    }
+
+    @ViewBuilder
+    func compatOnEscapeKeyPress(_ action: @escaping () -> Bool) -> some View {
+        if #available(iOS 17.0, *) {
+            self.onKeyPress(.escape, phases: .down) { _ in
+                action() ? .handled : .ignored
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatNamedCoordinateSpace(_ name: String) -> some View {
+        if #available(iOS 17.0, *) {
+            self.coordinateSpace(.named(name))
+        } else {
+            self.coordinateSpace(name: name)
+        }
+    }
+
+    @ViewBuilder
+    func compatOnTapInSpace(_ name: String, perform action: @escaping (CGPoint) -> Void) -> some View {
+        if #available(iOS 16.0, *) {
+            self.onTapGesture(coordinateSpace: .named(name), perform: action)
+        } else {
+            self.onTapGesture { action(.zero) }
+        }
+    }
+
+    @ViewBuilder
+    func compatPinchToFillGesture(onScale: @escaping (CGFloat) -> Void) -> some View {
+        if #available(iOS 17.0, *) {
+            self.simultaneousGesture(
+                MagnifyGesture().onEnded { value in onScale(value.magnification) }
+            )
+        } else {
+            self.simultaneousGesture(
+                MagnificationGesture().onEnded { scale in onScale(scale) }
+            )
+        }
+    }
+
+    @ViewBuilder
+    func compatAnimatedOpacity(_ opacity: Double, duration: Double = 0.4) -> some View {
+        if #available(iOS 17.0, *) {
+            self.animation(.easeInOut(duration: duration)) { $0.opacity(opacity) }
+        } else {
+            self.opacity(opacity).animation(.easeInOut(duration: duration), value: opacity)
+        }
+    }
+
+    @ViewBuilder
+    func compatContextMenuWithPreview<Menu: View, Preview: View>(
+        @ViewBuilder menu: () -> Menu,
+        @ViewBuilder preview: () -> Preview
+    ) -> some View {
+        if #available(iOS 16.0, *) {
+            self.contextMenu(menuItems: menu, preview: preview)
+        } else {
+            self.contextMenu(menuItems: menu)
+        }
+    }
+}
+
+struct CompatAdaptiveFit<Primary: View, Fallback: View>: View {
+    let axis: Axis.Set
+    @ViewBuilder let primary: () -> Primary
+    @ViewBuilder let fallback: () -> Fallback
+
+    init(
+        in axis: Axis.Set = .horizontal,
+        @ViewBuilder primary: @escaping () -> Primary,
+        @ViewBuilder fallback: @escaping () -> Fallback
+    ) {
+        self.axis = axis
+        self.primary = primary
+        self.fallback = fallback
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ViewThatFits(in: axis) {
+                primary()
+                fallback()
+            }
+        } else {
+            fallback()
+        }
+    }
+}
+
+struct CompatAxisSwitch<Content: View>: View {
+    let horizontal: Bool
+    var hAlignment: VerticalAlignment = .center
+    var vAlignment: HorizontalAlignment = .center
+    var hSpacing: CGFloat = 16
+    var vSpacing: CGFloat = 14
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if horizontal {
+            HStack(alignment: hAlignment, spacing: hSpacing) { content() }
+        } else {
+            VStack(alignment: vAlignment, spacing: vSpacing) { content() }
+        }
+    }
+}
+
+struct CompatShareMediaButton<Label: View>: View {
+    let image: Image?
+    let url: URL?
+    let previewTitle: String
+    @ViewBuilder let label: () -> Label
+
+    init(image: Image, title: String, @ViewBuilder label: @escaping () -> Label) {
+        self.image = image
+        self.url = nil
+        self.previewTitle = title
+        self.label = label
+    }
+
+    init(url: URL, title: String, @ViewBuilder label: @escaping () -> Label) {
+        self.image = nil
+        self.url = url
+        self.previewTitle = title
+        self.label = label
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            if let image {
+                ShareLink(item: image, preview: SharePreview(previewTitle, image: image)) {
+                    label()
+                }
+            } else if let url {
+                ShareLink(item: url, preview: SharePreview(previewTitle, image: Image(systemName: "video.fill"))) {
+                    label()
+                }
+            }
+        } else {
+            if let url {
+                CompatShareLink(item: url) { label() }
+            } else {
+                CompatShareLink(items: [previewTitle]) { label() }
+            }
+        }
+    }
+}
+
+struct CompatGradientFill: View {
+    let color: Color
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            Rectangle().fill(color.gradient)
+        } else {
+            Rectangle().fill(
+                LinearGradient(colors: [color.opacity(0.82), color], startPoint: .top, endPoint: .bottom)
+            )
+        }
+    }
+}
+
+extension Font {
+    func compatWidthExpanded() -> Font {
+        if #available(iOS 16.0, *) {
+            return self.width(.expanded)
+        }
+        return self
+    }
+}
+
+struct CompatBackupFileImporter: ViewModifier {
+    @Binding var isPresented: Bool
+    let allowedContentTypes: [UTType]
+    let onResult: (Result<[URL], Error>) -> Void
+    let onCancel: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.fileImporter(
+                isPresented: $isPresented,
+                allowedContentTypes: allowedContentTypes,
+                allowsMultipleSelection: false,
+                onCompletion: onResult,
+                onCancellation: onCancel
+            )
+        } else {
+            content.fileImporter(
+                isPresented: $isPresented,
+                allowedContentTypes: allowedContentTypes,
+                allowsMultipleSelection: false,
+                onCompletion: onResult
+            )
         }
     }
 }

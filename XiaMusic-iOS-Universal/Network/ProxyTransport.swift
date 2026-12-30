@@ -195,15 +195,18 @@ final class ProxyTransport: NSObject {
         // A login has to go this way too: URLSession never offers the names in
         // `connectionProxyDictionary` to a proxy that asks, nor asks the delegate.
         if proto == "SOCKS5" || !username.isEmpty {
-            // SOCKS5 rides on Network.framework proxy configurations — the
-            // only proxy API URLSession has for it. nil here means the
-            // endpoint could not be expressed as a configuration, and the
-            // caller fails closed rather than vending a direct session.
-            guard let proxyConfig = Self.proxyConfiguration(
-                protocol: proto, host: host, port: port,
-                username: username, password: password
-            ) else { return nil }
-            config.proxyConfigurations = [proxyConfig]
+            if #available(iOS 17.0, *) {
+                guard let proxyConfig = Self.proxyConfiguration(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                ) else { return nil }
+                config.proxyConfigurations = [proxyConfig]
+            } else {
+                config.connectionProxyDictionary = Self.legacyProxyDictionary(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                )
+            }
         } else {
             config.connectionProxyDictionary = Self.httpProxyDictionary(
                 host: host, port: port, username: username, password: password
@@ -246,14 +249,21 @@ final class ProxyTransport: NSObject {
         case .direct:
             return URLSession(configuration: .default, delegate: delegate, delegateQueue: delegateQueue)
         case .proxy(let proto, let host, let port, let username, let password):
-            guard let proxyConfig = Self.proxyConfiguration(
-                protocol: proto, host: host, port: port,
-                username: username, password: password
-            ) else { return nil }
             let config = URLSessionConfiguration.ephemeral
             config.httpShouldSetCookies = false
             config.httpCookieStorage = nil
-            config.proxyConfigurations = [proxyConfig]
+            if #available(iOS 17.0, *) {
+                guard let proxyConfig = Self.proxyConfiguration(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                ) else { return nil }
+                config.proxyConfigurations = [proxyConfig]
+            } else {
+                config.connectionProxyDictionary = Self.legacyProxyDictionary(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                )
+            }
             return URLSession(configuration: config, delegate: delegate, delegateQueue: delegateQueue)
         case .unsupported, .failClosed:
             return nil
@@ -313,6 +323,25 @@ final class ProxyTransport: NSObject {
     /// explicitly — so a proxy that fails fails the connection rather than
     /// falling back to a direct one. Returns nil when the endpoint cannot be
     /// expressed as a configuration; the caller must fail closed then.
+    static func legacyProxyDictionary(
+        protocol proto: String, host: String, port: Int, username: String, password: String
+    ) -> [String: Any] {
+        if proto == "SOCKS5" {
+            var dict: [String: Any] = [
+                "SOCKSEnable": 1,
+                "SOCKSProxy": host,
+                "SOCKSPort": port,
+            ]
+            if !username.isEmpty {
+                dict["kCFProxyUsernameKey"] = username
+                dict["kCFProxyPasswordKey"] = password
+            }
+            return dict
+        }
+        return httpProxyDictionary(host: host, port: port, username: username, password: password)
+    }
+
+    @available(iOS 17.0, *)
     static func proxyConfiguration(
         protocol proto: String, host: String, port: Int,
         username: String, password: String

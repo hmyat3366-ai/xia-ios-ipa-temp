@@ -18,7 +18,14 @@ import AppKit
 /// there is no one-frame lag in which the ordinary timed dissolve could start.
 @MainActor
 final class ArtworkBlendModel: ObservableObject {
-    @Published weak var controller: PlaybackController?
+    private weak var _controller: PlaybackController?
+    var controller: PlaybackController? {
+        get { _controller }
+        set {
+            objectWillChange.send()
+            _controller = newValue
+        }
+    }
     private(set) var machine = ArtworkBlendMachine()
 
     /// Blend progress 0...1, or nil when the artwork should keep its ordinary

@@ -218,8 +218,8 @@ struct LyricsSourcesSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                if let onSearchAgain {
-                    ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .cancellationAction) {
+                    if let onSearchAgain {
                         Button("Search Again", systemImage: "arrow.clockwise") {
                             dismiss()
                             onSearchAgain()

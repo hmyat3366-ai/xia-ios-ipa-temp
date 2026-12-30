@@ -228,7 +228,7 @@ struct SpeedDialSkeleton: View {
                 }
                 .padding(.vertical, 2)
             }
-            .scrollDisabled(true)
+            .compatScrollDisabled(true)
             .compatScrollContentMargins(.horizontal, inset)
             .padding(.horizontal, -inset)
         }

@@ -228,7 +228,7 @@ extension View {
 
 /// Chrome drawn in a shape: Liquid Glass on 26+, the material on 15–25,
 /// and lightweight directional-rim glass in LOW performance mode.
-struct ChromeGlass<S: Shape>: ViewModifier {
+struct ChromeGlass<S: InsettableShape>: ViewModifier {
     let shape: S
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme

@@ -325,13 +325,20 @@ final class FileDownloadTransport: NSObject, URLSessionDownloadDelegate, @unchec
         // A login has to go this way too: URLSession never offers the names in
         // `connectionProxyDictionary` to a proxy that asks, nor asks the delegate.
         if proto == "SOCKS5" || !username.isEmpty {
-            guard let proxyConfig = ProxyTransport.proxyConfiguration(
-                protocol: proto, host: host, port: port,
-                username: username, password: password
-            ) else {
-                throw NSError(domain: "Download", code: 5, userInfo: [NSLocalizedDescriptionKey: String(localized: "Proxy endpoint is incomplete")])
+            if #available(iOS 17.0, *) {
+                guard let proxyConfig = ProxyTransport.proxyConfiguration(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                ) else {
+                    throw NSError(domain: "Download", code: 5, userInfo: [NSLocalizedDescriptionKey: String(localized: "Proxy endpoint is incomplete")])
+                }
+                config.proxyConfigurations = [proxyConfig]
+            } else {
+                config.connectionProxyDictionary = ProxyTransport.legacyProxyDictionary(
+                    protocol: proto, host: host, port: port,
+                    username: username, password: password
+                )
             }
-            config.proxyConfigurations = [proxyConfig]
         } else {
             config.connectionProxyDictionary = ProxyTransport.httpProxyDictionary(
                 host: host, port: port, username: username, password: password

@@ -266,7 +266,7 @@ extension PlaybackController {
             guard let self else { return }
             for (attempt, delay) in [0, 2, 5, 15].enumerated() {
                 if delay > 0 {
-                    do { try await Task.compatSleep(seconds: delay) }
+                    do { try await Task.compatSleep(seconds: Double(delay)) }
                     catch { return }
                 }
                 guard !Task.isCancelled, self.contextWindowGeneration == generation,

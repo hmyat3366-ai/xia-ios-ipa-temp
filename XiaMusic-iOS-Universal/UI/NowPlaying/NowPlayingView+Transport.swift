@@ -343,7 +343,7 @@ extension NowPlayingView {
         // .fixed keeps the menu's top-to-bottom order even when it opens
         // upward from the lower half of the screen; the default .priority
         // flips the entire menu upside-down in that case.
-        .menuOrder(.fixed)
+        .compatMenuOrderFixed()
         .help("More")
         #endif
     }
@@ -415,13 +415,14 @@ private struct QualityCaption: View {
         // phone. The words go first; the measured format never does.
         Group {
             if let activity = badge.activity {
-                ViewThatFits(in: .horizontal) {
+                CompatAdaptiveFit(in: .horizontal) {
                     HStack(spacing: 5) {
                         caption
                         Label(activity, systemImage: activitySymbol)
                             .labelStyle(CompactActivityLabelStyle())
                     }
                     .fixedSize()
+                } fallback: {
                     HStack(spacing: 5) {
                         caption
                         Image(systemName: activitySymbol).font(.system(size: 12, weight: .semibold))

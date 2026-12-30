@@ -90,8 +90,10 @@ final class WidgetStatePublisher {
             shown = next
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetSnapshot.kind)
             #if os(iOS)
-            ControlCenter.shared.reloadControls(ofKind: "Xia MusicPlaybackControl")
-            ControlCenter.shared.reloadControls(ofKind: "Xia MusicNextControl")
+            if #available(iOS 18.0, *) {
+                ControlCenter.shared.reloadControls(ofKind: "Xia MusicPlaybackControl")
+                ControlCenter.shared.reloadControls(ofKind: "Xia MusicNextControl")
+            }
             #endif
         }
 

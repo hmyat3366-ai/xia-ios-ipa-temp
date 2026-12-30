@@ -300,14 +300,14 @@ struct UpNextPane: View {
         // the window's own cancel shortcut sees the key (on the Mac that
         // shortcut is Back to Library); with the search closed the key falls
         // through untouched. In selection mode, Escape exits selection.
-        .onKeyPress(.escape, phases: .down) { _ in
+        .compatOnEscapeKeyPress {
             if selectionActive {
                 controller.queueSelection.clear()
-                return .handled
+                return true
             }
-            guard showingQueueSearch else { return .ignored }
+            guard showingQueueSearch else { return false }
             closeQueueSearch()
-            return .handled
+            return true
         }
         // Sync local @State mirrors from the controller's observable selection.
         .compatOnChange(of: controller.queueSelection.active) { _, active in

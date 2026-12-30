@@ -295,7 +295,13 @@ struct RenewalSection: View {
             ))
             if renewal.notificationsDenied {
                 Button("Allow Notifications in Settings") {
-                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    let target: String
+                    if #available(iOS 16.0, *) {
+                        target = UIApplication.openNotificationSettingsURLString
+                    } else {
+                        target = UIApplication.openSettingsURLString
+                    }
+                    if let url = URL(string: target) { openURL(url) }
                 }
             }
         }

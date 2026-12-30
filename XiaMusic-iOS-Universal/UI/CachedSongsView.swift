@@ -45,8 +45,8 @@ struct CachedSongsView: View {
         .navigationBarTitleDisplayMode(.large)
         #endif
         .toolbar {
-            if !entries.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
+                if !entries.isEmpty {
                     Button("Clear All", role: .destructive) { confirmClear = true }
                 }
             }

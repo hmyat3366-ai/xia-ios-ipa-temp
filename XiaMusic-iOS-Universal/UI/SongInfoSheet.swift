@@ -94,8 +94,8 @@ struct SongInfoSheet: View {
                     Button("Close") { dismiss() }
                         .accessibilityLabel("Close song info")
                 }
-                if !loading, info?.failed == true || info == nil {
-                    ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .primaryAction) {
+                    if !loading, info?.failed == true || info == nil {
                         Button("Retry") { attempt &+= 1 }
                             .accessibilityLabel("Retry loading song info")
                     }

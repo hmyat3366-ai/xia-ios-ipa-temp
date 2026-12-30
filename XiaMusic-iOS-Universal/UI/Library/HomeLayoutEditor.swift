@@ -82,7 +82,7 @@ struct HomeLayoutEditorSheet: View {
                     .textCase(nil)
                     .padding(.bottom, 6)
             }
-            speedDial.selectionDisabled()
+            speedDial.compatSelectionDisabled()
         }
         .environment(\.editMode, .constant(.active))
     }

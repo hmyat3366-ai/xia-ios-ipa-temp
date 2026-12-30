@@ -158,7 +158,7 @@ enum MoodStation {
     /// Words steering the station toward the listener's own scene, by region
     /// — upstream `TopPicks.regionHints` (TopPicks.kt).
     private static var regionHints: [String] {
-        switch Locale.current.region?.identifier {
+        switch Locale.current.compatRegionCode {
         case "IN": return ["bollywood", "indian", "hindi", "punjabi", "desi"]
         case "PK": return ["pakistani", "urdu", "punjabi"]
         case "KR": return ["k-pop", "korean"]

@@ -141,7 +141,7 @@ struct LocalTrackCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(.separator, lineWidth: 0.5)
+                            .strokeBorder(Color(uiColor: .separator), lineWidth: 0.5)
                     )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(track.title)

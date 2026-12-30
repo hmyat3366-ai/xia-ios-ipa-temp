@@ -361,8 +361,8 @@ struct IOSSourceInstaller: View {
         SettingsPicker("Signing App", selection: $signerName) {
             ForEach(SignerApp.allCases) { Text($0.rawValue).tag($0.rawValue) }
         }
-        .onChange(of: signerName) { failed = false }
-        .onChange(of: channel) { failed = false; copied = false }
+        .compatOnChange(of: signerName) { _, _ in failed = false }
+        .compatOnChange(of: channel) { _, _ in failed = false; copied = false }
         if let installURL = signer.install(ipa) {
             Button("Install with \(signerName)") {
                 openURL(installURL) { accepted in failed = !accepted }

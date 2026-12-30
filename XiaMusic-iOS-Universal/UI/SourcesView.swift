@@ -103,8 +103,8 @@ struct SourcesView: View {
         // an explicit Reorder control rather than a mode the user cannot leave.
         .environment(\.editMode, $editMode)
         .toolbar {
-            if addonCount > 1 {
-                ToolbarItem(placement: .automatic) {
+            ToolbarItem(placement: .automatic) {
+                if addonCount > 1 {
                     Button(editMode == .active ? "Done" : "Reorder") {
                         withAnimation { editMode = editMode == .inactive ? .active : .inactive }
                     }

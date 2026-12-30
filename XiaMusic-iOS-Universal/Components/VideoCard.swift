@@ -363,7 +363,7 @@ struct VideoQualityMenu: View {
         }
         // The capsule is the whole button: the Mac otherwise draws its own
         // bordered one, and an arrow, inside it.
-        .menuStyle(.button)
+        .compatButtonMenuStyle()
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()

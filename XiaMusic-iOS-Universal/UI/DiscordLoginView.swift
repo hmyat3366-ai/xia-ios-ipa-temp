@@ -34,8 +34,8 @@ struct DiscordLoginView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if username != nil {
-                    ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .confirmationAction) {
+                    if username != nil {
                         Button("Done") { dismiss() }
                     }
                 }

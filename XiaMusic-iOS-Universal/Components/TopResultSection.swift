@@ -55,7 +55,7 @@ struct TopResultSection: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+                .strokeBorder(Color(uiColor: .separator).opacity(0.5), lineWidth: 0.5)
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: togglePlayback)

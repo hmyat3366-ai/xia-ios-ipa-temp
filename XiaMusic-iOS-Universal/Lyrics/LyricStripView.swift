@@ -180,7 +180,7 @@ struct LyricStripView: View {
     private func sungLine(row: LyricRow, sweeps: Bool, alpha: Double) -> some View {
         Group {
             if let backing = row.backingText {
-                ViewThatFits(in: .horizontal) {
+                CompatAdaptiveFit(in: .horizontal) {
                     VStack(alignment: .leading, spacing: LyricStripStyle.lineSpacing) {
                         words(row.leadText, swept: sweeps ? row.leadSwept : nil, alpha: alpha)
                             .scaledFont(size: LyricStripStyle.fontSize, weight: .semibold, design: .rounded)
@@ -190,6 +190,7 @@ struct LyricStripView: View {
                             .opacity(LyricStyle.backingAlpha)
                     }
                     .fixedSize()
+                } fallback: {
                     words(row.leadText + " " + backing, swept: sweeps ? wholeSwept(row, backing: backing) : nil, alpha: alpha)
                         .fixedSize(horizontal: false, vertical: true)
                 }

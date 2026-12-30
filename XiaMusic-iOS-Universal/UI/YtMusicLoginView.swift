@@ -227,12 +227,13 @@ struct SignInCompletionStep: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
         #else
         if availableWidth >= 520 && !dynamicTypeSize.isAccessibilitySize {
-            ViewThatFits(in: .horizontal) {
+            CompatAdaptiveFit(in: .horizontal) {
                 HStack(spacing: 12) {
                     chooseButton(fullWidth: false)
                     confirmButton(fullWidth: false)
                 }
                 .fixedSize(horizontal: true, vertical: false)
+            } fallback: {
                 stackedActions
             }
             .frame(maxWidth: .infinity)

@@ -256,12 +256,9 @@ struct LyricShareVideoExportView: View {
 
             VStack(spacing: 12) {
                 if let resultURL {
-                    CompatShareLink(
-                        item: resultURL,
-                        preview: SharePreview(
-                            trackTitle.isEmpty ? "Lyrics" : "\(trackTitle) — lyric video",
-                            image: Image(systemName: "video.fill")
-                        )
+                    CompatShareMediaButton(
+                        url: resultURL,
+                        title: trackTitle.isEmpty ? "Lyrics" : "\(trackTitle) — lyric video"
                     ) {
                         Label("Share Video", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)

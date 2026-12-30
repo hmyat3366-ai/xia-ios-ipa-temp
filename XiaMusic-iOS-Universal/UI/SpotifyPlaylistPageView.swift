@@ -204,7 +204,7 @@ struct SpotifyPlaylistPageView: View {
         var pieces = [Counted.songs(session.tracks.count)]
         let seconds = session.totalDurationMs / 1000
         if seconds >= 60 {
-            pieces.append(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+            pieces.append(CompatDurationFormat.units(seconds: seconds, wide: false))
         }
         return pieces.joined(separator: " · ")
     }

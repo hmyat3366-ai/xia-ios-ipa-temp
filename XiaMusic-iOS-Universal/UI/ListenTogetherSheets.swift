@@ -444,7 +444,7 @@ struct InviteSheet: View {
                                 .frame(width: 180, height: 180)
                                 .background(
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .fill(.background)
+                                        .fill(Color(uiColor: .systemBackground))
                                         .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
                                 )
                                 .padding(8)

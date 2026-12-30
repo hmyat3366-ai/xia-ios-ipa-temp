@@ -300,10 +300,10 @@ struct LyricsPane: View {
                             .padding(.vertical, 20)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .scrollIndicators(.never)
+                        .compatScrollIndicatorsHidden()
                         // The gaps between lines; a line takes its own taps.
-                        .onTapGesture { if reveals($0) { onRevealControls?() } }
-                        .coordinateSpace(.named(LyricStyle.page))
+                        .compatOnTapInSpace(LyricStyle.page) { if reveals($0) { onRevealControls?() } }
+                        .compatNamedCoordinateSpace(LyricStyle.page)
                         .compatOnGeometryChange(for: CGFloat.self) { page in
                             let frame = page.frame(in: .global)
                             let screen = frame.maxY + page.safeAreaInsets.bottom
@@ -434,7 +434,7 @@ struct LyricsPane: View {
             Text(text)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white.opacity(0.72))
-                .contentTransition(.opacity)
+                .compatOpacityTransition()
                 .animation(.easeInOut(duration: 0.2), value: text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -507,12 +507,9 @@ struct LyricsPane: View {
                 .accessibilityLabel("Save to Photos")
                 .help("Save to Photos")
                 #endif
-                CompatShareLink(
-                    item: shareImage,
-                    preview: SharePreview(
-                        trackTitle.isEmpty ? "Lyrics" : "\(trackTitle) — lyrics",
-                        image: shareImage
-                    )
+                CompatShareMediaButton(
+                    image: shareImage,
+                    title: trackTitle.isEmpty ? "Lyrics" : "\(trackTitle) — lyrics"
                 ) {
                     Label("Share", systemImage: "square.and.arrow.up")
                         .font(.subheadline.weight(.semibold))

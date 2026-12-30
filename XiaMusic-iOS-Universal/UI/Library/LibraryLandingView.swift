@@ -158,7 +158,7 @@ struct LibraryLandingView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
+                .strokeBorder(Color(uiColor: .separator).opacity(0.5), lineWidth: 0.5)
         )
     }
 
@@ -711,10 +711,10 @@ struct LibraryLandingView: View {
         loading = shelves.isEmpty && historySongs.isEmpty && librarySongs.isEmpty && madeForYouCards.isEmpty
         error = nil
 
-        async let libraryTask = Result { try await InnertubeFeed.shared.library(force: force) }
-        async let historyTask = Result { try await InnertubeFeed.shared.history(force: force) }
-        async let songsTask = Result { try await InnertubeFeed.shared.librarySongs(force: force) }
-        async let mixesTask = Result { try await InnertubeFeed.shared.moodGenreShelves(browseId: "FEmusic_mixed_for_you", params: nil) }
+        async let libraryTask = compatAsyncResult { try await InnertubeFeed.shared.library(force: force) }
+        async let historyTask = compatAsyncResult { try await InnertubeFeed.shared.history(force: force) }
+        async let songsTask = compatAsyncResult { try await InnertubeFeed.shared.librarySongs(force: force) }
+        async let mixesTask = compatAsyncResult { try await InnertubeFeed.shared.moodGenreShelves(browseId: "FEmusic_mixed_for_you", params: nil) }
 
         let (libResult, histResult, songsResult, mixesResult) = await (libraryTask, historyTask, songsTask, mixesTask)
         guard generation == PageSession.generation(), !Task.isCancelled else { return }

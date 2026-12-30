@@ -286,7 +286,16 @@ private final class CoverWall {
         let from = plane.presentation()?.transform ?? plane.transform
         plane.transform = lean
         if moves {
-            let swing = CASpringAnimation(perceptualDuration: 1.1, bounce: 0)
+            let swing: CASpringAnimation
+            if #available(iOS 17.0, *) {
+                swing = CASpringAnimation(perceptualDuration: 1.1, bounce: 0)
+            } else {
+                let fallback = CASpringAnimation(keyPath: "transform")
+                fallback.mass = 1.0
+                fallback.stiffness = 140
+                fallback.damping = 24
+                swing = fallback
+            }
             swing.keyPath = "transform"
             swing.fromValue = NSValue(caTransform3D: from)
             swing.toValue = NSValue(caTransform3D: lean)
@@ -347,7 +356,7 @@ private enum WelcomeChart {
     }
 
     private static func artwork() async -> [URL] {
-        let region = Locale.current.region?.identifier.lowercased() ?? "us"
+        let region = Locale.current.compatRegionCode?.lowercased() ?? "us"
         // Not every region has a chart of its own.
         for storefront in region == "us" ? ["us"] : [region, "us"] {
             guard let url = URL(string: "https://rss.marketingtools.apple.com/api/v2/\(storefront)/music/most-played/100/songs.json"),

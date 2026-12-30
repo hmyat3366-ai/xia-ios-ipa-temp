@@ -17,7 +17,6 @@ struct PictureMixLayer: View {
 
     @EnvironmentObject private var controller: PlaybackController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityDimFlashingLights) private var dimFlashingLights
     @StateObject private var blend = ArtworkBlendModel()
     @StateObject private var visuals = VisualMixCoordinator()
     @State private var side: CGFloat = 0
@@ -92,6 +91,12 @@ struct PictureMixLayer: View {
             }
         }
         guard takesPart, blend.progress != nil else { return }
+        let dimFlashingLights: Bool
+        if #available(iOS 16.4, *) {
+            dimFlashingLights = MADimFlashingLightsEnabled()
+        } else {
+            dimFlashingLights = false
+        }
         visuals.begin(
             plan: session.runningPlan, outgoing: session.runningOutgoingEntry,
             incoming: controller.current,

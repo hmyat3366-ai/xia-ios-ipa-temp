@@ -269,7 +269,7 @@ struct VideoTheaterView: View {
             .frame(width: shown.width, height: shown.height)
             .opacity(mixCovers ? 0 : 1)
             .allowsHitTesting(false)
-            .onChange(of: min(shown.height, shown.width / max(video.aspectRatio, 0.1)), initial: true) { _, height in
+            .compatOnChange(of: min(shown.height, shown.width / max(video.aspectRatio, 0.1)), initial: true) { _, height in
                 video.pictureDrawn(height: height)
             }
             // The mix draws the picture without the bars in its frame, so it
@@ -286,14 +286,11 @@ struct VideoTheaterView: View {
         .onTapGesture { handlePictureTap() }
         // Simultaneous, so a pinch or a swipe-down never cancels the tap
         // recognizer, and a tap never waits for them.
-        .simultaneousGesture(
-            MagnifyGesture()
-                .onEnded { value in
-                    // A pinch out fills the screen, a pinch in letterboxes again.
-                    if value.magnification > 1.2 { fill = true }
-                    else if value.magnification < 0.8 { fill = false }
-                }
-        )
+        .compatPinchToFillGesture { scale in
+            // A pinch out fills the screen, a pinch in letterboxes again.
+            if scale > 1.2 { fill = true }
+            else if scale < 0.8 { fill = false }
+        }
         #if os(iOS)
         .simultaneousGesture(swipeDownToClose)
         #endif
@@ -620,7 +617,9 @@ struct VideoTheaterView: View {
         // landscape and needs no request.
         guard sizeClass == .compact, host.origin == .card, let scene = activeWindowScene else { return }
         restoreOrientations = Self.orientationMask(scene.interfaceOrientation)
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+        if #available(iOS 16.0, *) {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+        }
         #endif
     }
 
@@ -634,7 +633,9 @@ struct VideoTheaterView: View {
         #endif
         #if os(iOS)
         if let restoreOrientations, let scene = activeWindowScene {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: restoreOrientations)) { _ in }
+            if #available(iOS 16.0, *) {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: restoreOrientations)) { _ in }
+            }
             self.restoreOrientations = nil
         }
         #endif
@@ -651,7 +652,9 @@ struct VideoTheaterView: View {
         guard let scene = activeWindowScene else { return }
         let wide = !isLandscape
         if restoreOrientations == nil { restoreOrientations = Self.orientationMask(scene.interfaceOrientation) }
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: wide ? .landscape : .portrait)) { _ in }
+        if #available(iOS 16.0, *) {
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: wide ? .landscape : .portrait)) { _ in }
+        }
         guard wide else { return }
         Task {
             try? await Task.compatSleep(milliseconds: 700)

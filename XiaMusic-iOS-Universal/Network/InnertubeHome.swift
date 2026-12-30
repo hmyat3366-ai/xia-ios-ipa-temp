@@ -553,6 +553,6 @@ enum InnertubeLocaleSync {
             ? Locale.autoupdatingCurrent.identifier
             : appLanguage
         Innertube.shared.appLanguageTag = languageTag
-        Innertube.shared.appRegionCode = Locale.autoupdatingCurrent.region?.identifier
+        Innertube.shared.appRegionCode = Locale.autoupdatingCurrent.compatRegionCode
     }
 }

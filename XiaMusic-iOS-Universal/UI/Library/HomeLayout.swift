@@ -172,9 +172,9 @@ extension HomeLayout {
         // and the other two land between feed shelves so the page reads as one
         // mixed feed rather than "local block, then YouTube block".
         let localByKey = Dictionary(uniqueKeysWithValues: localRows.map { ($0.key, $0.shelf) })
-        let onRepeat = localByKey[onRepeat].map { (onRepeat, $0) }
-        let jumpBack = localByKey[jumpBackIn].map { (jumpBackIn, $0) }
-        let moreLike = localByKey[moreLike].map { (moreLike, $0) }
+        let onRepeat = localByKey[Self.onRepeat].map { (Self.onRepeat, $0) }
+        let jumpBack = localByKey[Self.jumpBackIn].map { (Self.jumpBackIn, $0) }
+        let moreLike = localByKey[Self.moreLike].map { (Self.moreLike, $0) }
 
         if let onRepeat { result.append(HomeSectionPref(key: onRepeat.0, title: onRepeat.1.title)) }
 

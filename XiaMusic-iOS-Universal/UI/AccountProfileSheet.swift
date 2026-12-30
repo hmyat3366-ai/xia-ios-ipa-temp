@@ -628,12 +628,11 @@ struct TopBarLeadingItems: ToolbarContent {
     @Environment(\.pageHistory) private var history
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { TopBarLeadingMark() }
-        if let history {
-            if #available(iOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .topBarLeading)
+        ToolbarItemGroup(placement: .topBarLeading) {
+            TopBarLeadingMark()
+            if let history {
+                PageHistoryButtons(navigator: history)
             }
-            ToolbarItem(placement: .topBarLeading) { PageHistoryButtons(navigator: history) }
         }
     }
 }

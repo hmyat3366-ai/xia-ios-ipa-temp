@@ -1071,7 +1071,7 @@ struct PartyAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay { Circle().strokeBorder(.separator.opacity(0.4), lineWidth: 0.5) }
+        .overlay { Circle().strokeBorder(Color(uiColor: .separator).opacity(0.4), lineWidth: 0.5) }
         .accessibilityHidden(true)
     }
 

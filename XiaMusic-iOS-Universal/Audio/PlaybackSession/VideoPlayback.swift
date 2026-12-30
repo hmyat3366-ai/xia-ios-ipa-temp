@@ -171,7 +171,14 @@ final class VideoPlayback: NSObject, ObservableObject {
 
     // Live HLS already carries synchronized picture and sound. Never seek
     // a separate VOD player against the broadcast's moving time window.
-    @Published private weak var livePlayer: AVPlayer?
+    private weak var _livePlayer: AVPlayer?
+    private var livePlayer: AVPlayer? {
+        get { _livePlayer }
+        set {
+            objectWillChange.send()
+            _livePlayer = newValue
+        }
+    }
     @Published private var liveVideoId: String?
 
     func attachLive(_ player: AVPlayer, videoId: String) {

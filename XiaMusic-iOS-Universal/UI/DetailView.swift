@@ -443,10 +443,7 @@ struct DetailView: View {
                 }
                 // Pulling the page down stretches the photo to the top edge
                 // instead of opening a gap above it.
-                .visualEffect { content, proxy in
-                    let pull = max(0, proxy.frame(in: .scrollView).minY)
-                    return content.scaleEffect(1 + pull / max(proxy.size.height, 1), anchor: .bottom)
-                }
+                .compatStretchyPullVisualEffect()
                 .frame(maxHeight: .infinity, alignment: .top)
                 .accessibilityHidden(true)
 
@@ -1124,8 +1121,7 @@ struct DetailView: View {
 
     /// "48 minutes", or "1 hour 12 minutes" past the hour.
     private func lengthText(_ seconds: Int) -> String {
-        let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 3_600 ? [.minutes] : [.hours, .minutes]
-        return Duration.seconds(seconds / 60 * 60).formatted(.units(allowed: units, width: .wide))
+        CompatDurationFormat.units(seconds: seconds, wide: true)
     }
 
     /// The release an artist's page opens with, and the shelf it came from when
@@ -1149,8 +1145,10 @@ struct DetailView: View {
     }
 
     private func releaseYear(_ card: ShelfCard) -> Int {
-        guard let match = card.subtitle?.firstMatch(of: #/\b(19|20)\d{2}\b/#) else { return 0 }
-        return Int(match.0) ?? 0
+        guard let subtitle = card.subtitle,
+              let groups = CompatRegex.firstGroups(in: subtitle, pattern: #"\b(19|20)\d{2}\b"#),
+              let first = groups.first else { return 0 }
+        return Int(first) ?? 0
     }
 
     /// The cards a shelf should draw. A shelf that only announces the latest
@@ -1207,7 +1205,7 @@ struct DetailView: View {
                 Text("Latest Release")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .tracking(0.6)
+                    .compatTracking(0.6)
                     .textCase(.uppercase)
                 Text(card.title)
                     .font(.headline)
@@ -1303,7 +1301,7 @@ struct DetailView: View {
                 }
                 .listStyle(.plain)
                 .compatScrollContentBackgroundHidden()
-                .scrollDisabled(true)
+                .compatScrollDisabled(true)
                 .frame(minHeight: CGFloat(max(songs.count, 1)) * 58)
                 #if os(iOS)
                 // Owned playlists are reorderable, so they get a real edit mode
@@ -1519,7 +1517,8 @@ struct DetailView: View {
     /// One shelf's "Show all" destination: a snapshot of the same cards the
     /// carousel drew, so the promoted latest release is not repeated in the
     /// grid (the carousel drops it; the shelf itself still carries it).
-    private struct ShowAllGrid: Hashable {
+    private struct ShowAllGrid: Hashable, Identifiable {
+        var id: String { title }
         let title: String
         let items: [ShelfCard]
     }
@@ -1920,7 +1919,7 @@ private struct DetailSkeleton: View {
                 }
             }
             .ignoresSafeArea(edges: isArtist ? .top : [])
-            .scrollDisabled(true)
+            .compatScrollDisabled(true)
         }
         .accessibilityElement()
         .accessibilityLabel("Loading")

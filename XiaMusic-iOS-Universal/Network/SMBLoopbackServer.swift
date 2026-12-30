@@ -114,7 +114,7 @@ final class SMBLoopbackServer: @unchecked Sendable {
     }
 
     private func revive() async {
-        let (port, running) = lock.withLock { (port, listener != nil) }
+        let (port, running): (UInt16, Bool) = lock.withLock { (self.port, self.listener != nil) }
         guard running, port > 0, let endpoint = NWEndpoint.Port(rawValue: port) else { return }
         if await answers(endpoint) { return }
         lock.withLock { listener?.cancel() }

@@ -149,7 +149,7 @@ extension NowPlayingView {
             .accessibilityLabel("Close")
         }
         .compatHideNavigationBar()
-        .toolbarTitleDisplayMode(.inline)
+        .compatToolbarTitleDisplayModeInline()
         // While the queue pane is up the keyboard overlays the player
         // instead of pushing it: the pinned deck keeps its original screen
         // position and the keyboard slides over the queue's foot. Scoped

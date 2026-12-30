@@ -138,7 +138,7 @@ struct SMBSignInSheet: View {
                 Button("Cancel") { dismiss() }
             }
         }
-        .onChange(of: [address, shareName, username, password, domain, "\(connectAsGuest)"]) {
+        .compatOnChange(of: [address, shareName, username, password, domain, "\(connectAsGuest)"]) { _, _ in
             problem = nil
         }
     }
@@ -353,12 +353,14 @@ private struct SMBFolderPage: View {
                 }
             }
         } else if let problem {
-            CompatContentUnavailableView {
-                Label(Self.name(path.isEmpty ? share : path), systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(problem)
-            } actions: {
+            VStack(spacing: 12) {
+                CompatContentUnavailableView(
+                    LocalizedStringKey(Self.name(path.isEmpty ? share : path)),
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(problem)
+                )
                 Button("Try Again") { Task { await load() } }
+                    .buttonStyle(.borderedProminent)
             }
         } else {
             ProgressView()

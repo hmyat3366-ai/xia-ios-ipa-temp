@@ -97,7 +97,7 @@ struct DownloadManagerView: View {
                             .background(.primary.opacity(0.08), in: Circle())
                             .contentShape(Circle())
                     }
-                    .menuStyle(.button)
+                    .compatButtonMenuStyle()
                     .buttonStyle(.plain)
                     .menuIndicator(.hidden)
                     .fixedSize()
@@ -233,8 +233,8 @@ struct DownloadManagerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search downloads")
             .toolbar {
-                if hasActions {
-                    ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarLeading) {
+                    if hasActions {
                         Menu("Manage", systemImage: "ellipsis") { actions }
                     }
                 }
@@ -295,7 +295,7 @@ struct DownloadManagerView: View {
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.button)
+            .compatButtonMenuStyle()
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()

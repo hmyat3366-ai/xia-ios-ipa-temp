@@ -70,11 +70,11 @@ struct DissolveStack<Item, Content: View>: View {
             }
         }
         .task(id: key) { await bringIn() }
-        .onChange(of: revision) {
+        .compatOnChange(of: revision) { _, _ in
             guard let item, let index = layers.lastIndex(where: { $0.key == key }) else { return }
             layers[index].item = item
         }
-        .onChange(of: blendProgress) {
+        .compatOnChange(of: blendProgress) { _, _ in
             latestBlendProgress = blendProgress
             applyBlend()
         }
@@ -162,8 +162,11 @@ struct DissolveStack<Item, Content: View>: View {
         if reduceMotion {
             settle()
             finish()
-        } else {
+        } else if #available(iOS 17.0, *) {
             withAnimation(.easeInOut(duration: duration)) { settle() } completion: { finish() }
+        } else {
+            withAnimation(.easeInOut(duration: duration)) { settle() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration) { finish() }
         }
     }
 }
@@ -183,7 +186,6 @@ struct DissolvingArtwork: View {
     var mixes: Bool = true
     @ObservedObject private var controller = AppServices.shared.controller
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityDimFlashingLights) private var dimFlashingLights
     @StateObject private var blend = ArtworkBlendModel()
     @StateObject private var visuals = VisualMixCoordinator()
 
@@ -193,7 +195,7 @@ struct DissolvingArtwork: View {
 
     /// The pair the armed plan is about, while no blend is running.
     private var armedPair: String? {
-        guard canMix, let controller, !controller.smartMixInProgress,
+        guard canMix, !controller.smartMixInProgress,
               controller.pendingAutomixPlan != nil,
               let current = controller.current, let next = controller.upNextEntry
         else { return nil }
@@ -218,7 +220,7 @@ struct DissolvingArtwork: View {
             if let mix = visuals.mix {
                 VisualMixStage(
                     mix: mix,
-                    isPaused: controller?.isPlaying == false,
+                    isPaused: controller.isPlaying == false,
                     mixBeat: { [weak controller] in controller?.mixBeat() },
                     blendProgress: { [blend] in blend.progress }
                 )
@@ -230,14 +232,21 @@ struct DissolvingArtwork: View {
         .artworkBlendWiring(controller: controller, model: blend)
         .task(id: armedPair) {
             guard armedPair != nil else { return }
-            visuals.prepare(outgoing: controller?.current, incoming: controller?.upNextEntry, side: side)
+            visuals.prepare(outgoing: controller.current, incoming: controller.upNextEntry, side: side)
         }
         .compatOnChange(of: blend.progress != nil) { _, blending in
-            guard blending, canMix, let session = controller?.mixViewSession else { visuals.end(); return }
+            guard blending, canMix else { visuals.end(); return }
+            let session = controller.mixViewSession
+            let dimFlashes: Bool
+            if #available(iOS 16.4, *) {
+                dimFlashes = MADimFlashingLightsEnabled()
+            } else {
+                dimFlashes = false
+            }
             visuals.begin(
                 plan: session.runningPlan, outgoing: session.runningOutgoingEntry,
-                incoming: controller?.current,
-                reduceMotion: reduceMotion, dimFlashingLights: dimFlashingLights
+                incoming: controller.current,
+                reduceMotion: reduceMotion, dimFlashingLights: dimFlashes
             )
         }
         .onDisappear { visuals.leave() }

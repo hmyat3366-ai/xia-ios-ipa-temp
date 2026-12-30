@@ -918,7 +918,7 @@ extension View {
         @ViewBuilder preview: () -> Preview
     ) -> some View {
         #if os(iOS)
-        contextMenu(menuItems: menu, preview: preview)
+        compatContextMenuWithPreview(menu: menu, preview: preview)
         #else
         contextMenu(menuItems: menu)
         #endif
@@ -1585,8 +1585,8 @@ struct TrackLogSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                 }
-                if !lines.isEmpty {
-                    ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .primaryAction) {
+                    if !lines.isEmpty {
                         Button("Copy") {
                             PlayerParity.copyToPasteboard(lines.joined(separator: "\n"))
                             toast.show(String(localized: "Track log copied"))

@@ -280,7 +280,7 @@ final class WebDavStore: ObservableObject {
             let said = ns.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
             if !said.isEmpty { return said }
         }
-        if let host = (ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host() {
+        if let host = (ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host {
             return String(localized: "Couldn’t reach \(host).")
         }
         return String(localized: "Couldn’t reach that server.")

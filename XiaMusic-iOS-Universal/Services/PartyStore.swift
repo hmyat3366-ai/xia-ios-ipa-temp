@@ -377,7 +377,7 @@ final class PartyStore: ObservableObject {
             if !said.isEmpty { return said }
         }
         if let url = ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL {
-            if let host = url.host() { return String(localized: "Couldn’t reach the party server at \(host).") }
+            if let host = url.host { return String(localized: "Couldn’t reach the party server at \(host).") }
         }
         return String(localized: "Couldn’t reach the party server.")
     }

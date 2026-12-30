@@ -28,12 +28,16 @@ final class BeatThisCoreML: BeatAccelerator, @unchecked Sendable {
     /// off and inference falls back to `.cpuOnly`, leaving the ANE free for
     /// the system. The profiling override still wins when set explicitly.
     static var computeUnits: MLComputeUnits {
+        let aneOrCpu: MLComputeUnits = {
+            if #available(iOS 16.0, *) { return .cpuAndNeuralEngine }
+            return .cpuOnly
+        }()
         switch UserDefaults.standard.string(forKey: "BeatThisComputeUnits") {
         case "cpu": return .cpuOnly
-        case "ane": return .cpuAndNeuralEngine
+        case "ane": return aneOrCpu
         default:
             return AnalysisResourceGovernor.shared.budget.allowCoreMLAccelerator
-                ? .cpuAndNeuralEngine
+                ? aneOrCpu
                 : .cpuOnly
         }
     }

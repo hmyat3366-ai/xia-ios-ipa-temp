@@ -12,14 +12,31 @@ struct StageSwipe: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content
-            // The full-bleed cover takes no touches of its own.
-            .contentShape(Rectangle())
-            .gesture(UpwardPan(isEnabled: pane == .main) {
-                Haptics.play(.expand)
-                pane = .queue
-            })
-            .accessibilityHint("Swipe up for Up Next, pull down to close the player.")
+        if #available(iOS 18.0, *) {
+            content
+                // The full-bleed cover takes no touches of its own.
+                .contentShape(Rectangle())
+                .gesture(UpwardPan(isEnabled: pane == .main) {
+                    Haptics.play(.expand)
+                    pane = .queue
+                })
+                .accessibilityHint("Swipe up for Up Next, pull down to close the player.")
+        } else {
+            content
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 30)
+                        .onEnded { value in
+                            let dy = value.translation.height
+                            guard abs(dy) > abs(value.translation.width) else { return }
+                            if dy < -60 && pane == .main {
+                                Haptics.play(.expand)
+                                pane = .queue
+                            }
+                        }
+                )
+                .accessibilityHint("Swipe up for Up Next, pull down to close the player.")
+        }
         #else
         content
             .gesture(
@@ -44,6 +61,7 @@ struct StageSwipe: ViewModifier {
 #if os(iOS)
 import UIKit
 
+@available(iOS 18.0, *)
 private struct UpwardPan: UIGestureRecognizerRepresentable {
     let isEnabled: Bool
     let action: () -> Void

@@ -167,7 +167,10 @@ final class VisualMixCoordinator: ObservableObject {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         #endif
     }
-    private static var dimsFlashes: Bool { MADimFlashingLightsEnabled() }
+    private static var dimsFlashes: Bool {
+        if #available(iOS 16.4, *) { return MADimFlashingLightsEnabled() }
+        return false
+    }
 
     // MARK: - Private
 

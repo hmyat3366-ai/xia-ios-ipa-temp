@@ -165,7 +165,7 @@ enum BestPart {
             return known.result.map { Double($0.startMillis) / 1000 }
         }
         return await withCheckedContinuation { (continuation: CheckedContinuation<Double?, Never>) in
-            let once = OSAllocatedUnfairLock(initialState: false)
+            let once = CompatLock(initialState: false)
             let answer: @Sendable (Double?) -> Void = { value in
                 let first = once.withLock { done in defer { done = true }; return !done }
                 if first { continuation.resume(returning: value) }

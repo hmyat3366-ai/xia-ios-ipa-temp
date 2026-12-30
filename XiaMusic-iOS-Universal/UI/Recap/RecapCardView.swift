@@ -24,7 +24,7 @@ struct RecapCardView: View {
                             .font(Theme.Fonts.itemTitle)
                             .foregroundStyle(.primary)
                             // Two lines kept for every card, so they line up.
-                            .lineLimit(2, reservesSpace: true)
+                            .compatLineLimit(2, reservesSpace: true)
                             .multilineTextAlignment(.leading)
                         if let count = entry.songCount {
                             Text(Counted.songs(count))

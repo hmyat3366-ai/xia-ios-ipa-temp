@@ -70,11 +70,11 @@ struct SettingsView: View {
     @State var dontRepeat = PlatformSettings.shared.getBoolean(key: "dont_repeat_suggestions", default: false)
     @State var hideVolume = PlatformSettings.shared.getBoolean(key: "hide_volume_bar", default: false)
     @State var hideSongStatus = PlatformSettings.shared.getBoolean(key: "hide_song_status", default: false)
-    @StateObject var outputPcm = PlaybackController.migrateOutputPcmMode()
+    @State var outputPcm = PlaybackController.migrateOutputPcmMode()
     @State var matchSourceRate = PlatformSettings.shared.getBoolean(key: "match_source_sample_rate", default: true)
     @State var bitPerfect = PlatformSettings.shared.getBoolean(key: "bit_perfect_output", default: false)
     @State var preferUsbDac = PlatformSettings.shared.getBoolean(key: "prefer_usb_dac", default: false)
-    @StateObject var loudness = PlaybackController.storedLoudnessMode() != .off
+    @State var loudness = PlaybackController.storedLoudnessMode() != .off
     @State var loudnessModeSelection = PlatformSettings.shared.getString(key: "loudness_mode", default: "TRACK") == "ALBUM" ? "ALBUM" : "TRACK"
     @State var loudnessOffOnSpeaker = PlatformSettings.shared.getBoolean(key: "loudness_off_on_speaker", default: true)
     @State var automixPerf = PlatformSettings.shared.getString(key: "automix_performance", default: "BALANCED")
@@ -608,7 +608,7 @@ struct SettingsView: View {
     }
 
     private func resetHistory() {
-        settingsHistory = PathNavigator()
+        settingsHistory.path = []
     }
 
     // MARK: - Deep links
