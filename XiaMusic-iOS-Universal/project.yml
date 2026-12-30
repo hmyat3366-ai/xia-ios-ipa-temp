@@ -57,6 +57,7 @@ targets:
       - path: Lyrics
       - path: Music
       - path: Models
+        optional: true
       - path: Services
       - path: Cache
       - path: Settings
