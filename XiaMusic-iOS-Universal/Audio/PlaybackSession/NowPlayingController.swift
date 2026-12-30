@@ -550,8 +550,8 @@ final class NowPlayingController {
 /// Keep it separate from the legacy MediaPlayer path: Apple says not to publish
 /// the same local playback through both APIs.
 @available(iOS 27, *)
-@MainActor: ObservableObject
-private final class ModernNowPlaying: MediaSessionRepresentable {
+@MainActor
+private final class ModernNowPlaying: ObservableObject, MediaSessionRepresentable {
     let id = "xiamusic-player-\(UUID().uuidString)"
     @Published weak var delegate: NowPlayingController?
     @Published var title = ""
