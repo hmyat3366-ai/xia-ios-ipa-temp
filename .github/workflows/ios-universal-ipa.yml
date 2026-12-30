@@ -1,0 +1,107 @@
+name: Xia Music iOS Universal IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'App version matching XiaMusic-iOS-Universal/project.yml (default: 1.4.6)'
+        required: false
+        default: '1.4.6'
+      runner:
+        description: 'macOS Xcode runner label'
+        type: choice
+        options: [xcode-27, macos-26, macos-15]
+        default: xcode-27
+      run_tests:
+        description: 'Run iOS Simulator unit tests before packaging IPA'
+        type: boolean
+        default: false
+  push:
+    branches: [main, master, bitchord_ui_frontend_backend]
+    paths:
+      - 'XiaMusic-iOS-Universal/**'
+      - '.github/workflows/ios-universal-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build_ipa:
+    name: Build Unsigned iOS Universal IPA
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: XiaMusic-iOS-Universal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify iOS 15 compatibility and branding
+        run: python3 Build/verify_ios15_compat.py
+
+      - name: Select newest non-beta Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -1 || true)"
+          if [[ -n "$xcode" ]]; then
+            sudo xcode-select -s "$xcode/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain || true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Rust iOS targets and XcodeGen
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          brew install xcodegen
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cargo/registry
+            ~/.cargo/git
+            XiaMusic-iOS-Universal/NativeCore/target
+          key: xia-ios-universal-${{ runner.os }}-${{ hashFiles('XiaMusic-iOS-Universal/NativeCore/Cargo.lock', 'XiaMusic-iOS-Universal/SharedKMP/*.gradle.kts', 'XiaMusic-iOS-Universal/SharedKMP/shared/*.gradle.kts', 'XiaMusic-iOS-Universal/SharedKMP/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: xia-ios-universal-${{ runner.os }}-
+
+      - name: Build SharedKMP, Rust NativeCore, and Xcode project
+        run: |
+          chmod +x Build/*.sh SharedKMP/gradlew
+          Build/build-shared-framework.sh
+          if [[ "${{ inputs.run_tests }}" == "true" ]]; then
+            NATIVE_TARGETS="aarch64-apple-ios aarch64-apple-ios-sim" Build/build-native-core.sh
+          else
+            NATIVE_TARGETS="aarch64-apple-ios" Build/build-native-core.sh
+          fi
+          xcodegen generate --spec project.yml
+
+      - name: Run iOS Simulator unit tests
+        if: ${{ inputs.run_tests == true }}
+        run: |
+          xcodebuild test \
+            -project XiaMusic.xcodeproj \
+            -scheme XiaMusicTests \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned Release IPA
+        run: |
+          VERSION_ARG="${{ inputs.version }}"
+          if [[ -n "$VERSION_ARG" ]]; then
+            Build/package-ios-ipa.sh "$VERSION_ARG" --skip-deps --output-dir Build/output --overwrite
+          else
+            Build/package-ios-ipa.sh --skip-deps --output-dir Build/output --overwrite
+          fi
+          ls -lh Build/output/*.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XiaMusic-iOS-Universal-Unsigned-IPA
+          path: XiaMusic-iOS-Universal/Build/output/*.ipa
+          retention-days: 14

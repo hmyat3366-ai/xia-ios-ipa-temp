@@ -1,0 +1,19 @@
+# Override root **/build/ (case-insensitive on Windows) for XiaMusic-iOS-Universal/Build/ scripts
+!Build/
+!Build/**
+Build/output/
+
+# Generated artifacts (built by CI / Build scripts)
+XiaMusic.xcodeproj/
+Frameworks/
+Generated/
+DerivedData/
+NativeCore/target/
+NativeCore/bindings/
+NativeCore/build-xcframework/
+SharedKMP/shared/build/
+SharedKMP/.gradle/
+SharedKMP/.kotlin/
+SharedKMP/build/
+*.ipa
+*.xcarchive

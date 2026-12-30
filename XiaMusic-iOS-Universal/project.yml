@@ -1,0 +1,201 @@
+# XcodeGen specification for Xia Music iOS Universal (iPhone & iPad)
+# Minimum Deployment Target: iOS 15.0 (supports iPhone 7 on iOS 15.8.x through iOS 26+)
+# Generate with: xcodegen generate --spec project.yml
+name: XiaMusic
+attributes:
+  LastUpgradeCheck: "1540"
+options:
+  createIntermediateGroups: true
+  developmentLanguage: en
+  knownRegions: [en, my, de, es, fa, fr, he, hi, id, it, ja, ko, pl, pt-BR, ru, sv, th, tr, vi, zh-Hans, zh-Hant, zh-HK]
+  xcodeVersion: "15.0"
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5"
+    MARKETING_VERSION: "1.4.6"
+    CURRENT_PROJECT_VERSION: "122"
+    XIAMUSIC_BUILD_REVISION: "universal"
+    XIAMUSIC_UPDATE_CHANNEL: "stable"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: "YES"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: "YES"
+    SWIFT_EMIT_LOC_STRINGS: "YES"
+    CODE_SIGN_STYLE: Automatic
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+packages:
+  SMBClient:
+    url: https://github.com/kishikawakatsumi/SMBClient
+    exactVersion: 0.3.1
+targets:
+  XiaMusic:
+    type: application
+    platform: iOS
+    supportedDestinations: [iOS]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.xiamusic.XiaMusic
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        OTHER_LDFLAGS: >-
+          $(inherited)
+          -weak_framework AppIntents
+          -weak_framework ActivityKit
+          -weak_framework NowPlaying
+          -weak_framework MusicUnderstanding
+    sources:
+      - path: App
+      - path: UI
+      - path: Components
+      - path: Navigation
+      - path: Core
+      - path: Audio
+      - path: Network
+      - path: Lyrics
+      - path: Music
+      - path: Models
+      - path: Services
+      - path: Cache
+      - path: Settings
+      - path: Performance
+      - path: Assets/Assets.xcassets
+      - path: Assets/AppIcon.icon
+        type: file
+        buildPhase: resources
+      - path: Generated
+        optional: true
+      - path: Localization
+        buildPhase: resources
+      - path: Resources/LaunchScreen.storyboard
+        buildPhase: resources
+      - path: Resources/AudioLicenses
+        type: folder
+        buildPhase: resources
+      - path: Resources/YouTubeSolver
+        type: folder
+        buildPhase: resources
+      - path: Resources/LICENSE
+        type: file
+        buildPhase: resources
+      - path: Resources/THIRD_PARTY_NOTICES.md
+        type: file
+        buildPhase: resources
+    dependencies:
+      - target: XiaMusicWidget
+        embed: true
+      - framework: Frameworks/BitChordShared.xcframework
+        embed: true
+      - framework: Frameworks/NativeCoreFFI.xcframework
+        embed: true
+      - sdk: WebKit.framework
+      - sdk: JavaScriptCore.framework
+      - sdk: AVKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreMotion.framework
+      - sdk: MediaPlayer.framework
+      - sdk: Network.framework
+      - sdk: Speech.framework
+      - sdk: Photos.framework
+      - package: SMBClient
+        product: SMBClient
+    info:
+      path: XiaMusic-Info.plist
+      properties:
+        CFBundleDisplayName: Xia Music
+        CFBundleName: Xia Music
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        XiaMusicRevision: "$(XIAMUSIC_BUILD_REVISION)"
+        XiaMusicUpdateChannel: "$(XIAMUSIC_UPDATE_CHANNEL)"
+        LSApplicationCategoryType: public.app-category.music
+        UILaunchStoryboardName: LaunchScreen
+        CFBundleURLTypes:
+          - CFBundleURLName: app.xiamusic.XiaMusic
+            CFBundleURLSchemes: [xiamusic]
+        NSUserActivityTypes:
+          - app.xiamusic.playback
+        NSBonjourServices:
+          - _xiamusic._tcp
+          - _googlecast._tcp
+          - _smb._tcp
+        NSLocalNetworkUsageDescription: Xia Music uses the local network to find your other devices, Cast speakers and TVs, and the music servers you add.
+        UIBackgroundModes:
+          - audio
+          - processing
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - app.xiamusic.download-sync
+          - app.xiamusic.renewal
+        LSApplicationQueriesSchemes: [esignreborn, esign, altstore, sidestore, feather]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMotionUsageDescription: Xia Music uses headphone motion to keep its spatial effect anchored when you turn your head.
+        NSPhotoLibraryAddUsageDescription: Xia Music saves the lyric share cards you choose to add to Photos.
+        NSSpeechRecognitionUsageDescription: Xia Music uses on-device speech recognition to align fetched lyrics with the playing audio. Audio is not sent to a server for alignment.
+    entitlements:
+      path: XiaMusic.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.xiamusic.XiaMusic
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+  XiaMusicWidget:
+    type: app-extension
+    platform: iOS
+    supportedDestinations: [iOS]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.xiamusic.XiaMusic.widget
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        OTHER_LDFLAGS: "$(inherited) -weak_framework AppIntents"
+    sources:
+      - path: Widget
+        excludes:
+          - "WidgetAssets.xcassets"
+      - path: Widget/WidgetAssets.xcassets
+      - path: Core/Shared/TransportIntents.swift
+      - path: Core/Shared/WidgetSnapshot.swift
+    info:
+      path: XiaMusicWidget-Info.plist
+      properties:
+        CFBundleDisplayName: Xia Music Widget
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        XiaMusicRevision: "$(XIAMUSIC_BUILD_REVISION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: XiaMusicWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.xiamusic.XiaMusic
+  XiaMusicTests:
+    type: bundle.unit-test
+    platform: iOS
+    supportedDestinations: [iOS]
+    settings:
+      base:
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+    sources:
+      - path: Tests
+        excludes:
+          - "NowPlayingMixingRepro/**"
+          - "Connect/**"
+          - "DashToHLS/**"
+          - "probe_wav.rs"
+          - "*.md"
+    dependencies:
+      - target: XiaMusic

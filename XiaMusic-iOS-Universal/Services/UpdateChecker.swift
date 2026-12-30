@@ -1,0 +1,387 @@
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// One latest-release record supplies version, notes and the platform download.
+@MainActor final class UpdateChecker: ObservableObject {
+    static let shared = UpdateChecker()
+    static let latestReleaseURL = URL(string: "https://github.com/hmyat3366-ai/Xia-Music-Releases/releases/latest")!
+    /// The page a nightly listener opens: prereleases never answer "latest".
+    static let releasesListURL = URL(string: "https://github.com/hmyat3366-ai/Xia-Music-Releases/releases")!
+    static let updateServerBaseURL = "https://sxtcuoyryujyxhfdevdv.supabase.co/functions/v1"
+    private(set) var available: AppReleaseUpdate?
+    private(set) var latest: AppReleaseUpdate?
+    private(set) var checking = false
+    private(set) var lastCheckedAt: Date?
+    @Published var problem: String?
+
+    /// Read per check, so a channel switch is honoured without a restart.
+    var channel: UpdateChannel { UpdateChannel.current }
+
+    var currentIdentity: ReleaseIdentity {
+        ReleaseIdentity(version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0",
+                        build: (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String).flatMap(Int.init))
+    }
+    var currentVersion: String { currentIdentity.label }
+    var comparableVersion: String { currentIdentity.version }
+    var buildChannel: String {
+        #if DEBUG
+        return String(localized: "Development build")
+        #else
+        return String(localized: "Release build")
+        #endif
+    }
+    var revision: String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "XiaMusicRevision") as? String,
+              !value.isEmpty, value != "unknown", !value.contains("$(") else { return nil }
+        return value
+    }
+    var comparison: ReleaseIdentity.Comparison? { latest?.identity.compared(to: currentIdentity) }
+    var status: String {
+        if checking { return String(localized: "Checking the \(channel.label) channel for updates…") }
+        if let problem { return problem }
+        guard let latest else { return String(localized: "The \(channel.label) channel has not been checked yet.") }
+        switch comparison {
+        case .newer: return String(localized: "Update available · \(latest.identity.label)")
+        case .same: return String(localized: "You have the latest build on the \(channel.label) channel.")
+        case .older: return String(localized: "Your installed build is ahead of the \(channel.label) channel (\(latest.identity.label)).")
+        case .unknownBuild: return String(localized: "The \(channel.label) channel's version is \(latest.version). Its build number is not reported, so an exact build comparison is unavailable.")
+        case nil: return String(localized: "The \(channel.label) channel's version could not be compared with this build.")
+        }
+    }
+    func pollOnce() async {
+        if let lastCheckedAt, Date().timeIntervalSince(lastCheckedAt) < 6 * 3600 { return }
+        _ = await refresh(notify: true)
+    }
+    @discardableResult func check() async -> AppReleaseUpdate? { await refresh(notify: false) }
+    private func refresh(notify: Bool) async -> AppReleaseUpdate? {
+        guard !checking else { return available }
+        checking = true
+        problem = nil
+        defer { checking = false }
+        guard let release = await fetchLatest() else {
+            problem = String(localized: "Couldn’t check GitHub. The last known release may be out of date; try again.")
+            return nil
+        }
+        latest = release
+        lastCheckedAt = Date()
+        guard release.identity.compared(to: currentIdentity) == .newer else {
+            available = nil
+            return nil
+        }
+        if !notify || !UpdateAcknowledgementStore.contains(release.id) { available = release }
+        return release
+    }
+    func dismiss() {
+        if let id = available?.id { UpdateAcknowledgementStore.record(id) }
+        available = nil
+    }
+    /// A channel switch re-answers the two questions the page shows, because
+    /// the release it listed a moment ago may belong to the other channel.
+    func switchChannel(_ channel: UpdateChannel) async {
+        UpdateChannel.set(channel)
+        lastCheckedAt = nil
+        latest = nil
+        available = nil
+        problem = nil
+        _ = await refresh(notify: true)
+    }
+    /// Where "Open Latest Release" goes. A prerelease never answers the
+    /// repository's "latest", so the nightly channel links to the release it
+    /// found, or to the list when it has not checked yet.
+    var openReleaseURL: URL {
+        if channel == .nightly { return latest?.releaseUrl ?? Self.releasesListURL }
+        return Self.latestReleaseURL
+    }
+    private func fetchLatest() async -> AppReleaseUpdate? {
+        #if os(iOS)
+        return await fetchFromUpdateServerIOS()
+        #else
+        do {
+            let data = try await fetch(URL(string: "https://api.github.com/repos/hmyat3366-ai/Xia-Music-Releases/releases?per_page=30")!)
+            let payloads = try JSONDecoder().decode([GitHubReleasePayload].self, from: data)
+            if channel == .nightly {
+                for payload in payloads where payload.prerelease && !payload.draft && payload.tag_name.hasPrefix("nightly-v") {
+                    if let found = try await update(from: payload) { return found }
+                }
+                return nil
+            }
+            for payload in payloads where !payload.draft && !payload.prerelease {
+                if let found = try await update(from: payload) { return found }
+            }
+            return nil
+        } catch { return nil }
+        #endif
+    }
+
+    #if os(iOS)
+    private struct ServerUpdateCheckPayload: Decodable {
+        let success: Bool
+        let platform: String?
+        let update_available: Bool
+        let latest_version: String?
+        let version_code: Int?
+        let release_notes: [String]?
+        let download_url: String?
+        let file_size: Int64?
+        let sha256: String?
+        let package_type: String?
+        let binary_type: String?
+        let published_at: String?
+    }
+
+    private func fetchFromUpdateServerIOS() async -> AppReleaseUpdate? {
+        var components = URLComponents(string: "\(Self.updateServerBaseURL)/update-check")
+        let serverChannel = channel == .nightly ? "alpha" : "stable"
+        components?.queryItems = [
+            URLQueryItem(name: "platform", value: "ios"),
+            URLQueryItem(name: "current_version", value: currentIdentity.version),
+            URLQueryItem(name: "current_version_code", value: String(currentIdentity.build ?? 0)),
+            URLQueryItem(name: "channel", value: serverChannel),
+        ]
+        guard let url = components?.url else { return nil }
+        do {
+            let data = try await fetch(url)
+            let decoded = try JSONDecoder().decode(ServerUpdateCheckPayload.self, from: data)
+            guard decoded.success,
+                  decoded.platform?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "ios" else {
+                return nil
+            }
+            let version = (decoded.latest_version ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: "^[vV]", with: "", options: .regularExpression)
+            guard !version.isEmpty,
+                  !version.lowercased().contains("-pc"),
+                  !version.lowercased().contains("-android") else {
+                return nil
+            }
+            let identity = ReleaseIdentity(version: version, build: decoded.version_code)
+            guard identity.compared(to: currentIdentity) != nil else { return nil }
+
+            let pkgType = (decoded.package_type ?? decoded.binary_type ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .lowercased()
+            let publishedDate = decoded.published_at.flatMap { ISO8601DateFormatter().date(from: $0) }
+            let notes = decoded.release_notes?.filter { !$0.isEmpty }.map { "- \($0)" }.joined(separator: "\n")
+            let releasePage = URL(string: "https://github.com/hmyat3366-ai/Xia-Music-Releases/releases/tag/v\(version)")
+                ?? Self.releasesListURL
+
+            var verifiedDownload: ReleaseAsset? = nil
+            if decoded.update_available,
+               let rawDownload = decoded.download_url,
+               let dlURL = URL(string: rawDownload),
+               dlURL.scheme == "https" {
+                let lowerPath = dlURL.path.lowercased()
+                let host = (dlURL.host ?? "").lowercased()
+                let isValidIpa = pkgType == "ipa" && lowerPath.hasSuffix(".ipa")
+                let isValidStore = pkgType == "app_store" && (host == "apps.apple.com" || host.hasSuffix(".apple.com"))
+                guard isValidIpa || isValidStore else { return nil }
+                if isValidIpa {
+                    verifiedDownload = ReleaseAsset(
+                        name: dlURL.lastPathComponent,
+                        browser_download_url: rawDownload,
+                        size: decoded.file_size ?? 0
+                    )
+                }
+            }
+
+            return AppReleaseUpdate(
+                identity: identity,
+                releaseUrl: releasePage,
+                notes: notes?.isEmpty == true ? nil : notes,
+                publishedAt: publishedDate,
+                download: verifiedDownload,
+                artifact: nil,
+                revision: nil
+            )
+        } catch {
+            return nil
+        }
+    }
+    #endif
+    /// One GitHub release object as this app can offer it, or nil when the
+    /// payload fails the checks that make a notice trustworthy.
+    private func update(from payload: GitHubReleasePayload) async throws -> AppReleaseUpdate? {
+        guard let page = URL(string: payload.html_url), page.scheme == "https", page.host == "github.com",
+              page.path.hasPrefix("/hmyat3366-ai/Xia-Music-Releases/releases/tag/") else { return nil }
+        // A nightly tag carries its channel as a prefix; the version under it
+        // is the plain number the manifest and the installed build use.
+        let lowerTag = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if lowerTag.hasSuffix("-pc") || lowerTag.hasSuffix("-android") { return nil }
+        let version = payload.tag_name.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "^(?:nightly-)?[vV]", with: "", options: .regularExpression)
+        guard ReleaseIdentity(version: version, build: nil).compared(to: currentIdentity) != nil else { return nil }
+        #if os(iOS)
+        let platform = "ios"
+        #elseif arch(x86_64)
+        let platform = "macos-intel"
+        #else
+        let platform = "macos"
+        #endif
+        let prefix = "/hmyat3366-ai/Xia-Music-Releases/releases/download/\(payload.tag_name)/"
+        let assets = payload.assets.filter { $0.url?.path.hasPrefix(prefix) == true }
+        var manifest: ReleaseManifest?
+        let manifests = assets.filter { $0.name == "release.json" }
+        if !manifests.isEmpty {
+            // A malformed/incomplete release must not silently fall back to an arbitrary file.
+            guard manifests.count == 1, let url = manifests[0].url,
+                  manifests[0].size > 0, manifests[0].size < 128_000 else { return nil }
+            let document = try await fetch(url)
+            let decoded = try JSONDecoder().decode(ReleaseManifest.self, from: document)
+            guard decoded.version == version, decoded.schema == 1, decoded.build > 0,
+                  decoded.artifact(for: platform, assets: assets) != nil else { return nil }
+            manifest = decoded
+        }
+        let artifact = manifest?.artifact(for: platform, assets: assets)
+        guard let download = artifact.flatMap({ item in assets.first { $0.name == item.name } })
+            ?? AppReleaseUpdate.legacyAsset(platform: platform, assets: assets, version: version) else { return nil }
+        return AppReleaseUpdate(identity: ReleaseIdentity(version: version, build: manifest?.build),
+            releaseUrl: page, notes: payload.body, publishedAt: payload.published_at.flatMap { ISO8601DateFormatter().date(from: $0) },
+            download: download, artifact: artifact, revision: manifest?.revision)
+    }
+    private func fetch(_ url: URL) async throws -> Data {
+        var target = url
+        for hop in 0...3 {
+            try Task.checkCancellation()
+            guard let session = ProxyTransport.shared.session(for: target) else {
+                throw URLError(.cannotConnectToHost)
+            }
+            var request = URLRequest(url: target, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            request.setValue("Xia Music Apple updater", forHTTPHeaderField: "User-Agent")
+            if target.host == "api.github.com" {
+                request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            }
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+            if http.statusCode == 200 { return data }
+            // Only the validated manifest needs GitHub's signed asset redirect.
+            // Re-evaluate proxy routing for every hop without forwarding headers.
+            guard url.host == "github.com", url.lastPathComponent == "release.json",
+                  hop < 3, [301, 302, 303, 307, 308].contains(http.statusCode),
+                  let location = http.value(forHTTPHeaderField: "Location"),
+                  let next = URL(string: location, relativeTo: target)?.absoluteURL,
+                  next.scheme == "https", next.host == "release-assets.githubusercontent.com",
+                  next.user == nil, next.password == nil, next.port == nil || next.port == 443
+            else { throw URLError(.badServerResponse) }
+            target = next
+        }
+        throw URLError(.httpTooManyRedirects)
+    }
+}
+
+enum UpdateAcknowledgementStore {
+    private static let key = "bitchord.acknowledgedUpdateVersions"
+    static func contains(_ version: String) -> Bool { (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(version) }
+    static func record(_ version: String) {
+        var versions = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        versions.insert(version)
+        UserDefaults.standard.set(versions.sorted(), forKey: key)
+    }
+}
+
+struct UpdateSheet: View {
+    let release: AppReleaseUpdate
+    @Environment(\.dismiss) private var dismiss
+    /// Every release between the installed version and this one, so someone
+    /// who skipped several updates sees all of their notes, not only the last.
+    @State private var missed: [ReleaseNotesEntry] = []
+    var body: some View {
+        CompatNavigationStack {
+            Form {
+                Section("Version") {
+                    CompatLabeledContent("Installed", value: UpdateChecker.shared.currentVersion)
+                    CompatLabeledContent("Published", value: release.identity.label)
+                    if let date = release.publishedAt { CompatLabeledContent("Published on", value: date.formatted(date: .abbreviated, time: .omitted)) }
+                    if let revision = release.revision { CompatLabeledContent("Revision", value: revision) }
+                }
+                if missed.isEmpty {
+                    Section("What’s New") { ReleaseNotesView(markdown: release.notes ?? "") }
+                } else {
+                    ReleaseNotesSections(entries: missed)
+                }
+                Section("Installation") { ReleaseInstallationView(release: release) }
+            }
+            .compatGroupedForm()
+            .task {
+                let installed = UpdateChecker.shared.currentIdentity.version
+                guard release.identity.compared(to: UpdateChecker.shared.currentIdentity) == .newer else { return }
+                missed = await ReleaseHistory.entries(after: installed, through: release.version) ?? []
+            }
+            .navigationTitle("Release Details")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 520)
+        #endif
+    }
+}
+
+struct ReleaseInstallationView: View {
+    let release: AppReleaseUpdate
+    var body: some View {
+        if release.identity.compared(to: UpdateChecker.shared.currentIdentity) == .older {
+            Text("This release is older than the Xia Music you have.")
+                .foregroundStyle(.secondary)
+            Link("Open Release Page", destination: release.releaseUrl)
+        } else {
+            #if os(macOS)
+            Button("Install Update…") { MacUpdateManager.shared.checkNow() }
+            #else
+            IOSSourceInstaller(ipa: release.download?.url)
+            #endif
+            if let download = release.download, let url = download.url {
+                Link(download.name.lowercased().hasSuffix(".ipa") ? "Download IPA" : "Download DMG", destination: url)
+            } else {
+                Text("This release has no installer for this device.")
+                    .foregroundStyle(.secondary)
+            }
+            if let artifact = release.artifact {
+                CompatLabeledContent("Requires", value: artifact.minimumOS)
+                DisclosureGroup("SHA-256") {
+                    Text(artifact.sha256).font(.caption.monospaced()).textSelection(.enabled)
+                }
+            }
+            Link("Open Release Page", destination: release.releaseUrl)
+        }
+    }
+}
+
+#if os(iOS)
+struct IOSSourceInstaller: View {
+    let ipa: URL?
+    var channel = UpdateChannel.current
+    @AppStorage(SignerApp.key) private var signerName = SignerApp.esignReborn.rawValue
+    @State private var copied = false
+    @Environment(\.openURL) private var openURL
+    @State private var failed = false
+
+    private var signer: SignerApp { SignerApp(rawValue: signerName) ?? .other }
+
+    var body: some View {
+        SettingsPicker("Signing App", selection: $signerName) {
+            ForEach(SignerApp.allCases) { Text($0.rawValue).tag($0.rawValue) }
+        }
+        .onChange(of: signerName) { failed = false }
+        .onChange(of: channel) { failed = false; copied = false }
+        if let installURL = signer.install(ipa) {
+            Button("Install with \(signerName)") {
+                openURL(installURL) { accepted in failed = !accepted }
+            }
+        }
+        if let url = signer.addSource(channel.source) {
+            Button("Add Source to \(signerName)") {
+                openURL(url) { accepted in failed = !accepted }
+            }
+        }
+        Button(copied ? "Source Address Copied" : "Copy Source Address") {
+            UIPasteboard.general.string = channel.source
+            copied = true
+        }
+        if failed {
+            Text("\(signerName) didn’t open. Copy the source address and add it there.")
+                .foregroundStyle(.secondary)
+        }
+        Link("Installation Guide", destination: URL(string: channel.installPage)!)
+    }
+}
+#endif
