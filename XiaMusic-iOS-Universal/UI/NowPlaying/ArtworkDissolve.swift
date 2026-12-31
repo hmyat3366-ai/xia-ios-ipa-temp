@@ -1,4 +1,5 @@
 import SwiftUI
+import MediaAccessibility
 import BitChordShared
 
 /// Brings each new item in over the one before it.

@@ -202,7 +202,7 @@ struct SpotifyPlaylistPageView: View {
     private func infoLine(_ session: SpotifyPlaybackSession) -> String {
         guard !session.tracks.isEmpty else { return "" }
         var pieces = [Counted.songs(session.tracks.count)]
-        let seconds = session.totalDurationMs / 1000
+        let seconds = Int(session.totalDurationMs / 1000)
         if seconds >= 60 {
             pieces.append(CompatDurationFormat.units(seconds: seconds, wide: false))
         }

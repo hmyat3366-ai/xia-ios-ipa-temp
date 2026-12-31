@@ -707,7 +707,8 @@ struct RootView: View {
                 }
                 // SwiftUI can write the group's child after a top-bar retap.
                 // Only an explicit sidebar selection should open a category.
-                if sizeClass == .regular, Self.isLibrarySection(newTab),
+                if #available(iOS 18.0, *),
+                   sizeClass == .regular, Self.isLibrarySection(newTab),
                    sidebarGuard.controller?.sidebar.isHidden == true {
                     sidebarGuard.onLibrary()
                     return

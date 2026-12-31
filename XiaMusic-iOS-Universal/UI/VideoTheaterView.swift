@@ -217,7 +217,7 @@ struct VideoTheaterView: View {
         .background(Color.black)
         #if os(iOS)
         .statusBarHidden(!controlsVisible)
-        .persistentSystemOverlays(controlsVisible ? .automatic : .hidden)
+        .compatPersistentSystemOverlaysHidden(!controlsVisible)
         #endif
         .onAppear { appeared() }
         .onDisappear { disappeared() }

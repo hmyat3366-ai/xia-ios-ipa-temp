@@ -180,18 +180,7 @@ final class SidebarSelectionGuard: NSObject, ObservableObject, UITabBarControlle
     var onPlaylist: (Int) -> Void = { _ in }
 
     func attach(to controller: UITabBarController) {
-        let firstAttachment = self.controller !== controller
         self.controller = controller
-        if firstAttachment, #available(iOS 26.1, *) {
-            for tab in controller.tabs {
-                let children = (tab as? UITabGroup)?.children ?? [tab]
-                for child in children {
-                    if let icons = SidebarSymbols.images(for: child) {
-                        child.selectedImage = icons.active
-                    }
-                }
-            }
-        }
         if controller.delegate !== self {
             original = controller.delegate
             controller.delegate = self

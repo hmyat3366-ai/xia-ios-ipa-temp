@@ -237,7 +237,7 @@ struct ListenTogetherView: View {
             VStack(spacing: 10) {
                 Text(party.code)
                     .scaledFont(size: 32, weight: .semibold, design: .monospaced)
-                    .tracking(6)
+                    .compatTracking(6)
                     .textSelection(.enabled)
                     .padding(.vertical, 8)
                     .accessibilityLabel("Party Code")

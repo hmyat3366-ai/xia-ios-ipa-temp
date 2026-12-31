@@ -165,13 +165,11 @@ struct MixViewOverlay: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(isPresented)
-        .focusable(isPresented)
-        .focusEffectDisabled()
-        .focused($focused)
-        .onKeyPress(.escape) {
-            guard isPresented else { return .ignored }
+        .compatFocusable(isPresented, focused: $focused)
+        .compatOnEscapeKeyPress {
+            guard isPresented else { return false }
             isPresented = false
-            return .handled
+            return true
         }
         .accessibilityAction(.escape) { isPresented = false }
         .compatOnChange(of: isPresented, initial: true) { _, open in

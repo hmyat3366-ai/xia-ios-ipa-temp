@@ -510,29 +510,17 @@ struct SearchView: View {
                 .toolbar {
                     #if os(iOS)
                     TopBarLeadingItems()
-                    if horizontalSizeClass == .regular {
-                        // iPad: the top bar carries the search button (the
-                        // pill, once open) and then the YouTube / Library /
-                        // Addons switcher, separated into two distinct glass
-                        // pills with a fixed toolbar spacer so iPadOS does not
-                        // merge adjacent trailing items into a single platter.
-                        if #available(iOS 26.0, *) {
-                            ToolbarItem(placement: .topBarTrailing) { iPadSearchPill }
-                                .sharedBackgroundVisibility(.hidden)
-                        } else {
-                            ToolbarItem(placement: .topBarTrailing) { iPadSearchPill }
-                        }
-                        if switcherInBar {
-                            if #available(iOS 26.0, *) {
-                                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                                ToolbarItem(placement: .topBarTrailing) { measuredSwitcher }
-                                    .sharedBackgroundVisibility(.hidden)
-                            } else {
-                                ToolbarItem(placement: .topBarTrailing) { measuredSwitcher }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if horizontalSizeClass == .regular {
+                            HStack(spacing: 12) {
+                                iPadSearchPill
+                                if switcherInBar {
+                                    measuredSwitcher
+                                }
                             }
+                        } else {
+                            TopBarAccountButton()
                         }
-                    } else {
-                        ToolbarItem(placement: .topBarTrailing) { TopBarAccountButton() }
                     }
                     #elseif os(macOS)
                     macToolbar

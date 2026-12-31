@@ -654,6 +654,26 @@ extension View {
     }
 
     @ViewBuilder
+    func compatPersistentSystemOverlaysHidden(_ hidden: Bool) -> some View {
+        if #available(iOS 16.0, *) {
+            self.persistentSystemOverlays(hidden ? .hidden : .automatic)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func compatFocusable(_ isFocusable: Bool, focused: FocusState<Bool>.Binding) -> some View {
+        if #available(iOS 17.0, *) {
+            self.focusable(isFocusable)
+                .focusEffectDisabled()
+                .focused(focused)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
     func compatMenuOrderFixed() -> some View {
         if #available(iOS 16.0, *) {
             self.menuOrder(.fixed)

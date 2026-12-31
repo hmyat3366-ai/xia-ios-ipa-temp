@@ -72,9 +72,10 @@ actor LyricListener {
         let made = Opening(
             song: song, window: window, frames: Self.frames(in: window, of: seconds),
             heard: Task {
-                guard let audio = await self.audio(
-                    from: window * Self.step - Self.context, durationSeconds: durationSeconds, decode: decode
-                ), !Task.isCancelled, !MusicUnderstandingAnalyzer.isBackgrounded else { return nil }
+                guard #available(iOS 16.0, *),
+                      let audio = await self.audio(
+                          from: window * Self.step - Self.context, durationSeconds: durationSeconds, decode: decode
+                      ), !Task.isCancelled, !MusicUnderstandingAnalyzer.isBackgrounded else { return nil }
                 return self.logits(audio)
             }
         )
@@ -243,7 +244,8 @@ actor LyricListener {
             let made = await opening.heard.value
             if self.opening?.id == opening.id { self.opening = nil }
             if Task.isCancelled, made == nil { return nil }
-            if let made, let part = Self.pick(columns, from: made, frames: frames) {
+            if #available(iOS 16.0, *),
+               let made, let part = Self.pick(columns, from: made, frames: frames) {
                 remember(part, window: window, columns: columns, song: song, seconds: seconds)
                 return Task.isCancelled ? nil : part
             }

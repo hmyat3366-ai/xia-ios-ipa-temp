@@ -1,4 +1,5 @@
 import SwiftUI
+import MediaAccessibility
 import BitChordShared
 
 /// The visual mix while the music video is switched on: video to video, video

@@ -305,7 +305,7 @@ struct ToolbarChrome<S: Shape>: ViewModifier {
 
 extension View {
     /// Draws the chrome fill in `shape` behind this view.
-    func chromeGlass<S: Shape>(in shape: S) -> some View {
+    func chromeGlass<S: InsettableShape>(in shape: S) -> some View {
         modifier(ChromeGlass(shape: shape))
     }
 
